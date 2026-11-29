@@ -101,3 +101,10 @@ process.stdout.write(
     'utf8',
   ),
 );
+
+process.stdout.write(
+  fs.readFileSync(
+    path.join(root, 'tests/sql/photo-collections-assertions.sql'),
+    'utf8',
+  ),
+);

@@ -1,3 +1,10 @@
+type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | Json[]
+  | { [key: string]: Json | undefined };
 // Database row types follow the versioned SQL. Never export these to mobile.
 type Relation = {
   foreignKeyName: string;
@@ -371,6 +378,7 @@ export type Database = {
           kind: 'level' | 'diamond';
           title: string;
           required_level: number | null;
+          sort_order: number;
           diamond_price: number | null;
           object_key: string;
           revision: number;
@@ -384,6 +392,7 @@ export type Database = {
           kind?: 'level' | 'diamond';
           title?: string;
           required_level?: number | null;
+          sort_order?: number;
           diamond_price?: number | null;
           object_key: string;
           revision?: number;
@@ -433,6 +442,28 @@ export type Database = {
     };
     Views: Record<never, never>;
     Functions: {
+      companion_admin_append_photo_v1: {
+        Args: {
+          p_actor: string;
+          p_role: string;
+          p_id: string;
+          p_character: string;
+          p_kind: string;
+          p_object: string;
+        };
+        Returns: Json;
+      };
+      companion_admin_save_photo_collection_v1: {
+        Args: {
+          p_actor: string;
+          p_role: string;
+          p_character: string;
+          p_kind: string;
+          p_photos: Json;
+        };
+        Returns: Json;
+      };
+
       companion_change_history_v1: {
         Args: {
           p_actor: string;

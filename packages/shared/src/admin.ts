@@ -112,6 +112,7 @@ export type AdminCharacter = Omit<AdminCharacterInput, 'revision'> & {
 };
 export type AdminPhoto = Omit<AdminPhotoInput, 'revision'> & {
   revision: number;
+  sort_order: number;
   created_at: string;
 };
 export type AdminLevels = Omit<AdminLevelsInput, 'revision'> & {
@@ -126,3 +127,36 @@ export type AdminAudit = {
   before_data: unknown;
   after_data: unknown;
 };
+
+export const adminPhotoAppendInput = z
+  .object({
+    id: z.uuid(),
+    character_id: z.uuid(),
+    kind: z.enum(['level', 'diamond']),
+    object_key: objectKey.unwrap(),
+  })
+  .strict();
+export const adminPhotoCollectionInput = z
+  .object({
+    character_id: z.uuid(),
+    kind: z.enum(['level', 'diamond']),
+    photos: z
+      .array(
+        z
+          .object({
+            id: z.uuid(),
+            revision: z.number().int().nonnegative(),
+            diamond_price: z.number().int().min(1).max(1000000000).nullable(),
+          })
+          .strict(),
+      )
+      .max(1000),
+  })
+  .strict()
+  .refine((x) => new Set(x.photos.map((p) => p.id)).size === x.photos.length, {
+    message: '照片不能重复',
+  });
+export type AdminPhotoAppendInput = z.infer<typeof adminPhotoAppendInput>;
+export type AdminPhotoCollectionInput = z.infer<
+  typeof adminPhotoCollectionInput
+>;

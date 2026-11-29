@@ -2,7 +2,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   adminCharacterInput,
-  adminPhotoInput,
   adminGlobalLevelsInput,
   type AdminCharacter,
   type AdminPhoto,
@@ -11,6 +10,7 @@ import {
   type AdminAudit,
 } from '@companion/shared';
 import { adminClient, request } from '../lib/client';
+import { PhotoManager } from '../components/PhotoManager';
 import { previewImages } from '../lib/preview';
 import {
   prepareImage,
@@ -240,7 +240,7 @@ export default function Home() {
     [role, setRole] = useState<AdminRole | null>(null),
     [email, setEmail] = useState(''),
     [password, setPassword] = useState(''),
-    [busy, setBusy] = useState(false),
+    [acting, setBusy] = useState(false),
     [message, setMessage] = useState(''),
     [failure, setFailure] = useState('');
   const [tab, setTab] = useState<Tab>('characters'),
@@ -266,6 +266,8 @@ export default function Home() {
     [usersError, setUsersError] = useState(''),
     [version, setVersion] = useState(0),
     [ready, setReady] = useState(false);
+  const [photosWorking, setPhotosWorking] = useState(false);
+  const busy = acting || photosWorking;
   const mounted = useRef(true);
   const uploadLock = useRef(false);
   const characterRequest = useRef(0);
@@ -393,7 +395,10 @@ export default function Home() {
     )
       return;
     setPhotosLoading(true);
-    request<{ items: AdminPhoto[] }>(token, `photos?characterId=${selected.id}`)
+    request<{ items: AdminPhoto[] }>(
+      token,
+      `photos?characterId=${selected.id}&ordered=1`,
+    )
       .then((d) => {
         if (active) {
           setPhotos(d.items);
@@ -980,26 +985,55 @@ export default function Home() {
               </p>
             ) : (
               <PhotoManager
-                key={
-                  selected.id +
-                  photos.map((p) => p.id + ':' + p.revision).join(',')
-                }
+                key={selected.id}
                 photos={photos}
-                character={selected}
-                token={token}
+                characterId={selected.id}
                 busy={busy || assetUploading}
                 {...{ publisher, editable, upload }}
-                save={(p) =>
-                  act(async () => {
-                    await request(token, 'photos', p);
-                    const d = await request<{ items: AdminPhoto[] }>(
-                      token,
-                      `photos?characterId=${selected.id}`,
-                    );
-                    setPhotos(d.items);
-                    setMessage('照片已保存');
-                  })
-                }
+                onBusy={setPhotosWorking}
+                renderAsset={(photo) => (
+                  <Asset path={photo.object_key} token={token} />
+                )}
+                refresh={async () => {
+                  const d = await request<{ items: AdminPhoto[] }>(
+                    token,
+                    `photos?characterId=${selected.id}&ordered=1`,
+                  );
+                  setPhotos(d.items);
+                  return d.items;
+                }}
+                append={async (input) => {
+                  const d = await request<{ items: AdminPhoto[] }>(
+                    token,
+                    'photos/append',
+                    input,
+                  );
+                  setPhotos(d.items);
+                  return d.items;
+                }}
+                saveCollection={async (input) => {
+                  const d = await request<{ items: AdminPhoto[] }>(
+                    token,
+                    'photos/collection',
+                    input,
+                  );
+                  setPhotos(d.items);
+                  return d.items;
+                }}
+                replace={async (photo, path) => {
+                  const { created_at: _, sort_order: __, ...input } = photo;
+                  void _;
+                  void __;
+                  await request(token, 'photos', {
+                    ...input,
+                    object_key: path,
+                  });
+                  const d = await request<{ items: AdminPhoto[] }>(
+                    token,
+                    `photos?characterId=${selected.id}&ordered=1`,
+                  );
+                  setPhotos(d.items);
+                }}
               />
             )
           }
@@ -1239,224 +1273,6 @@ function CharacterEditor({
           {photosSection}
         </section>
       </section>
-    </div>
-  );
-}
-function PhotoManager({
-  photos,
-  character,
-  token,
-  busy,
-  publisher,
-  editable,
-  upload,
-  save,
-}: {
-  photos: AdminPhoto[];
-  character: AdminCharacter;
-  token: string;
-  busy: boolean;
-  publisher: boolean;
-  editable: boolean;
-  upload: (f: File) => Promise<UploadedImage>;
-  save: (p: unknown) => Promise<void>;
-}) {
-  const [selected, setSelected] = useState<AdminPhoto | null>(null),
-    [editorOpen, setEditorOpen] = useState(false),
-    [localError, setLocalError] = useState('');
-  const [draft, setDraft] = useState({
-    id: crypto.randomUUID(),
-    revision: null as number | null,
-    character_id: character.id,
-    title: 'PHOTO',
-    kind: 'level' as 'level' | 'diamond',
-    required_level: 1 as number | null,
-    diamond_price: null as number | null,
-    object_key: '',
-    review_status: 'draft' as 'draft' | 'approved' | 'rejected',
-    published: false,
-  });
-  function field(key: string, v: unknown) {
-    setDraft((d) => ({ ...d, [key]: v }));
-  }
-  function edit(p: AdminPhoto) {
-    setSelected(p);
-    setEditorOpen(true);
-    const { created_at: _, ...input } = p;
-    void _;
-    setDraft(input);
-    setLocalError('');
-  }
-  function startNew() {
-    setSelected(null);
-    setEditorOpen(true);
-    setLocalError('');
-    setDraft({
-      id: crypto.randomUUID(),
-      revision: null,
-      character_id: character.id,
-      title: 'PHOTO',
-      kind: 'level',
-      required_level: 1,
-      diamond_price: null,
-      object_key: '',
-      review_status: 'draft',
-      published: false,
-    });
-  }
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    const parsed = adminPhotoInput.safeParse({
-      ...draft,
-      title: draft.title.trim() || 'PHOTO',
-      published: publisher,
-      review_status: publisher ? 'approved' : 'draft',
-    });
-    if (!parsed.success) {
-      setLocalError(parsed.error.issues[0]?.message ?? '配置不完整');
-      return;
-    }
-    await save(parsed.data);
-  }
-  return (
-    <div
-      className={`split-layout photo-workspace ${editorOpen ? 'has-editor' : ''}`}
-    >
-      <section className="panel">
-        <div className="panel-header">
-          <h2>
-            角色照片 <span className="count">{photos.length}</span>
-          </h2>
-          <small>最多显示最新 200 项</small>
-        </div>
-        <div className="photo-grid">
-          {editable && (
-            <button
-              type="button"
-              className="photo-add"
-              disabled={busy}
-              onClick={startNew}
-            >
-              <span>＋</span>
-              <strong>添加照片</strong>
-            </button>
-          )}
-          {!editable && photos.length === 0 && <p className="fine">暂无照片</p>}
-          {photos.map((p) => (
-            <button
-              className={`photo-card ${selected?.id === p.id ? 'chosen' : ''}`}
-              key={p.id}
-              disabled={busy}
-              onClick={() => edit(p)}
-            >
-              <Asset path={p.object_key} token={token} />
-              <strong>{p.kind === 'level' ? '等级奖励' : '钻石照片'}</strong>
-              <span>
-                {p.kind === 'level'
-                  ? `等级 ${p.required_level}`
-                  : `${p.diamond_price ?? '未定价'} 钻石`}
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
-      {editorOpen && (
-        <section className="panel edit-panel">
-          <div className="photo-editor-heading">
-            <h2>{selected ? '编辑照片' : '添加照片'}</h2>
-            <button
-              className="icon-button"
-              type="button"
-              aria-label="关闭照片编辑"
-              disabled={busy}
-              onClick={() => setEditorOpen(false)}
-            >
-              ×
-            </button>
-          </div>
-          <form onSubmit={submit}>
-            <fieldset disabled={!editable || busy}>
-              <ImageUploader
-                path={draft.object_key || null}
-                token={token}
-                disabled={!editable || busy}
-                label="照片"
-                upload={upload}
-                onChange={(path) => {
-                  setLocalError('');
-                  setDraft((d) => ({
-                    ...d,
-                    object_key: path ?? '',
-                    title: d.title || 'PHOTO',
-                  }));
-                }}
-              />
-              <label>
-                解锁方式
-                <select
-                  value={draft.kind}
-                  onChange={(e) => {
-                    const kind = e.target.value as 'level' | 'diamond';
-                    setDraft((d) => ({
-                      ...d,
-                      kind,
-                      required_level: kind === 'level' ? 1 : null,
-                      diamond_price: null,
-                    }));
-                  }}
-                >
-                  <option value="level">等级奖励</option>
-                  <option value="diamond">钻石解锁</option>
-                </select>
-              </label>
-              {draft.kind === 'level' ? (
-                <label>
-                  所需等级
-                  <input
-                    type="number"
-                    min={1}
-                    max={1000}
-                    value={draft.required_level ?? ''}
-                    required
-                    onChange={(e) =>
-                      field('required_level', Number(e.target.value))
-                    }
-                  />
-                </label>
-              ) : (
-                <label>
-                  所需钻石
-                  {!publisher && (
-                    <span className="label-help">可留空保存草稿</span>
-                  )}
-                  <input
-                    type="number"
-                    min={1}
-                    max={1000000000}
-                    required={publisher}
-                    value={draft.diamond_price ?? ''}
-                    onChange={(e) =>
-                      field(
-                        'diamond_price',
-                        e.target.value ? Number(e.target.value) : null,
-                      )
-                    }
-                  />
-                </label>
-              )}
-            </fieldset>
-            <p className="fine">
-              更换图片后所有用户统一更新，已解锁权限保持不变。
-            </p>
-            {localError && <p className="error">{localError}</p>}
-            {editable && (
-              <button className="primary" disabled={busy}>
-                {busy ? '保存中…' : publisher ? '保存使用' : '保存草稿'}
-              </button>
-            )}
-          </form>
-        </section>
-      )}
     </div>
   );
 }
