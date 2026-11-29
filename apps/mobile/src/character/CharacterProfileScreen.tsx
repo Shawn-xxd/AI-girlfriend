@@ -30,19 +30,21 @@ export function CharacterProfileScreen({
   actionBusy = false,
   pendingAction,
   actionError,
+  chatLabel = 'CHAT',
 }: {
   character?: DisplayCharacter;
   loading?: boolean;
   unavailable?: boolean;
   onRetry?: () => void;
   onBack: () => void;
-  onGallery: () => void;
+  onGallery?: () => void;
   onChat: () => void;
   onClear?: () => void;
   onDelete?: () => void;
   actionBusy?: boolean;
   pendingAction?: 'clear' | 'delete';
   actionError?: string | null;
+  chatLabel?: string;
 }) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -204,23 +206,27 @@ export function CharacterProfileScreen({
         </View>
       )}
       <View style={[s.actions, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+        {onGallery && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open character gallery"
+            disabled={!ready || actionBusy || !!pendingAction}
+            onPress={onGallery}
+            style={({ pressed }) => [
+              s.button,
+              s.gallery,
+              !ready && s.disabled,
+              pressed && s.pressed,
+            ]}
+          >
+            <Text style={s.buttonText}>GALLERY</Text>
+          </Pressable>
+        )}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open character gallery"
-          disabled={!ready || actionBusy || !!pendingAction}
-          onPress={onGallery}
-          style={({ pressed }) => [
-            s.button,
-            s.gallery,
-            !ready && s.disabled,
-            pressed && s.pressed,
-          ]}
-        >
-          <Text style={s.buttonText}>GALLERY</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Continue chatting"
+          accessibilityLabel={
+            chatLabel === 'CHAT' ? 'Continue chatting' : chatLabel
+          }
           disabled={!ready || actionBusy || !!pendingAction}
           onPress={onChat}
           style={({ pressed }) => [
@@ -230,7 +236,7 @@ export function CharacterProfileScreen({
             pressed && s.pressed,
           ]}
         >
-          <Text style={s.buttonText}>CHAT</Text>
+          <Text style={s.buttonText}>{chatLabel}</Text>
         </Pressable>
       </View>
     </SafeAreaView>
