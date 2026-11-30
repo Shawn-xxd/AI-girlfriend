@@ -174,6 +174,45 @@ async function check() {
   console.log(
     'PASS: concurrent requests with different keys unlock the same photo with one debit.',
   );
+  const album = randomUUID();
+  await sql(`INSERT INTO public.companion_characters(id,name,archetype,bio,published) VALUES('${album}','Photo concurrency','Test','Fixture',true);
+    DO $$ BEGIN FOR i IN 1..9 LOOP PERFORM public.companion_admin_append_photo_v1('${actor}','admin',gen_random_uuid(),'${album}','level','photo-concurrency/'||i); END LOOP; END $$;`);
+  const photoIds = [randomUUID(), randomUUID()];
+  const appends = await Promise.allSettled(
+    photoIds.map((id) =>
+      sql(
+        `SELECT public.companion_admin_append_photo_v1('${actor}','admin','${id}','${album}','level','photo-concurrency/${id}');`,
+      ),
+    ),
+  );
+  assert.equal(appends.filter((x) => x.status === 'fulfilled').length, 1);
+  assert.match(
+    appends.find((x) => x.status === 'rejected').reason.stderr,
+    /LEVEL_PHOTOS_LIMIT_10/,
+  );
+  const ordered = JSON.parse(
+    (
+      await sql(
+        `SELECT jsonb_agg(jsonb_build_object('id',id,'revision',revision,'diamond_price',NULL) ORDER BY sort_order) FROM public.companion_photos WHERE character_id='${album}';`,
+      )
+    ).stdout.trim(),
+  );
+  const versions = [[...ordered].reverse(), [...ordered.slice(1), ordered[0]]];
+  const reordered = await Promise.allSettled(
+    versions.map((rows) =>
+      sql(
+        `SELECT public.companion_admin_save_photo_collection_v1('${actor}','admin','${album}','level','${JSON.stringify(rows)}');`,
+      ),
+    ),
+  );
+  assert.equal(reordered.filter((x) => x.status === 'fulfilled').length, 1);
+  assert.match(
+    reordered.find((x) => x.status === 'rejected').reason.stderr,
+    /CONTENT_CHANGED/,
+  );
+  console.log(
+    'PASS: concurrent photo appends respect the ten-level limit; stale concurrent reorders cannot overwrite the winning order.',
+  );
 }
 check().catch(() => {
   console.error('Concurrent SQL assertion failed');

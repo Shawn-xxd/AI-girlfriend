@@ -10,6 +10,9 @@ import { randomUUID } from 'node:crypto';
 import type {
   AdminCharacterInput,
   AdminPhotoInput,
+  AdminPhotoAppendInput,
+  AdminPhotoCollectionInput,
+  AdminPhotoDeleteInput,
   AdminGlobalLevelsInput,
 } from '@companion/shared';
 import { DatabaseService } from '../database.service';
@@ -87,15 +90,29 @@ export class AdminService {
       nextCursor: (result.data?.length ?? 0) > 50 ? users[49]!.id : null,
     };
   }
-  async photos(character: string) {
+  async photos(character: string, ordered = false) {
     const r = await this.database.client
       .from('companion_photos')
       .select('*')
       .eq('character_id', character)
-      .order('created_at', { ascending: false })
-      .limit(200);
+      .is('deleted_at', null)
+      .order('kind')
+      .order('sort_order')
+      .order('id')
+      .limit(1000);
     fail(r.error);
-    return { items: r.data ?? [] };
+    const rows = (r.data ?? []).map(({ deleted_at: _, ...photo }) => {
+      void _;
+      return photo;
+    });
+    return {
+      items: ordered
+        ? rows
+        : rows.map(({ sort_order: _, ...photo }) => {
+            void _;
+            return photo;
+          }),
+    };
   }
   async globalLevels() {
     const result = await this.database.client
@@ -152,6 +169,54 @@ export class AdminService {
       requirePublisher(actor);
     await this.validateAsset(input.object_key);
     return this.write(actor, 'photo.save', input.id, input, input.revision);
+  }
+  async appendPhoto(actor: Actor, input: AdminPhotoAppendInput) {
+    requireEditor(actor);
+    await this.validateAsset(input.object_key);
+    const result = await this.database.client.rpc(
+      'companion_admin_append_photo_v1',
+      {
+        p_actor: actor.id,
+        p_role: actor.role,
+        p_id: input.id,
+        p_character: input.character_id,
+        p_kind: input.kind,
+        p_object: input.object_key,
+      },
+    );
+    fail(result.error);
+    return result.data;
+  }
+  async savePhotoCollection(actor: Actor, input: AdminPhotoCollectionInput) {
+    requirePublisher(actor);
+    const result = await this.database.client.rpc(
+      'companion_admin_save_photo_collection_v1',
+      {
+        p_actor: actor.id,
+        p_role: actor.role,
+        p_character: input.character_id,
+        p_kind: input.kind,
+        p_photos: input.photos,
+      },
+    );
+    fail(result.error);
+    return result.data;
+  }
+  async deletePhoto(actor: Actor, input: AdminPhotoDeleteInput) {
+    requirePublisher(actor);
+    const result = await this.database.client.rpc(
+      'companion_admin_delete_photo_v1',
+      {
+        p_actor: actor.id,
+        p_role: actor.role,
+        p_id: input.id,
+        p_character: input.character_id,
+        p_kind: input.kind,
+        p_photos: input.photos,
+      },
+    );
+    fail(result.error);
+    return result.data;
   }
   async saveGlobalLevels(actor: Actor, input: AdminGlobalLevelsInput) {
     requirePublisher(actor);

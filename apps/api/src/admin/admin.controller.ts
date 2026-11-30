@@ -14,6 +14,9 @@ import { z } from 'zod';
 import {
   adminCharacterInput,
   adminPhotoInput,
+  adminPhotoAppendInput,
+  adminPhotoCollectionInput,
+  adminPhotoDeleteInput,
   adminGlobalLevelsInput,
   adminUploadInput,
 } from '@companion/shared';
@@ -31,6 +34,15 @@ function parse<T>(schema: z.ZodType<T>, value: unknown): T {
 @UseGuards(AdminGuard)
 export class AdminController {
   constructor(@Inject(AdminService) private readonly service: AdminService) {}
+  @Post('photos/delete') photoDelete(
+    @Req() req: AdminRequest,
+    @Body() body: unknown,
+  ) {
+    return this.service.deletePhoto(
+      req.admin,
+      parse(adminPhotoDeleteInput, body),
+    );
+  }
   @Get('me') @Header('Cache-Control', 'no-store') me(@Req() req: AdminRequest) {
     return req.admin;
   }
@@ -61,11 +73,31 @@ export class AdminController {
   }
   @Get('photos') @Header('Cache-Control', 'no-store') photos(
     @Query('characterId') id: string,
+    @Query('ordered') ordered?: string,
   ) {
-    return this.service.photos(parse(z.uuid(), id));
+    if (ordered !== undefined) parse(z.literal('1'), ordered);
+    return this.service.photos(parse(z.uuid(), id), ordered === '1');
   }
   @Post('photos') photoSave(@Req() req: AdminRequest, @Body() body: unknown) {
     return this.service.savePhoto(req.admin, parse(adminPhotoInput, body));
+  }
+  @Post('photos/append') photoAppend(
+    @Req() req: AdminRequest,
+    @Body() body: unknown,
+  ) {
+    return this.service.appendPhoto(
+      req.admin,
+      parse(adminPhotoAppendInput, body),
+    );
+  }
+  @Post('photos/collection') collectionSave(
+    @Req() req: AdminRequest,
+    @Body() body: unknown,
+  ) {
+    return this.service.savePhotoCollection(
+      req.admin,
+      parse(adminPhotoCollectionInput, body),
+    );
   }
   @Get('global-levels') @Header('Cache-Control', 'no-store') globalLevels() {
     return this.service.globalLevels();
