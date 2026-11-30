@@ -12,6 +12,7 @@ import type {
   AdminPhotoInput,
   AdminPhotoAppendInput,
   AdminPhotoCollectionInput,
+  AdminPhotoDeleteInput,
   AdminGlobalLevelsInput,
 } from '@companion/shared';
 import { DatabaseService } from '../database.service';
@@ -94,12 +95,16 @@ export class AdminService {
       .from('companion_photos')
       .select('*')
       .eq('character_id', character)
+      .is('deleted_at', null)
       .order('kind')
       .order('sort_order')
       .order('id')
       .limit(1000);
     fail(r.error);
-    const rows = r.data ?? [];
+    const rows = (r.data ?? []).map(({ deleted_at: _, ...photo }) => {
+      void _;
+      return photo;
+    });
     return {
       items: ordered
         ? rows
@@ -189,6 +194,22 @@ export class AdminService {
       {
         p_actor: actor.id,
         p_role: actor.role,
+        p_character: input.character_id,
+        p_kind: input.kind,
+        p_photos: input.photos,
+      },
+    );
+    fail(result.error);
+    return result.data;
+  }
+  async deletePhoto(actor: Actor, input: AdminPhotoDeleteInput) {
+    requirePublisher(actor);
+    const result = await this.database.client.rpc(
+      'companion_admin_delete_photo_v1',
+      {
+        p_actor: actor.id,
+        p_role: actor.role,
+        p_id: input.id,
         p_character: input.character_id,
         p_kind: input.kind,
         p_photos: input.photos,

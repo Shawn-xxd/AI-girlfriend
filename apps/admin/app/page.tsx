@@ -1020,6 +1020,15 @@ export default function Home() {
                   setPhotos(d.items);
                   return d.items;
                 }}
+                remove={async (input) => {
+                  const d = await request<{ items: AdminPhoto[] }>(
+                    token,
+                    'photos/delete',
+                    input,
+                  );
+                  setPhotos(d.items);
+                  return d.items;
+                }}
                 replace={async (photo, path) => {
                   const { created_at: _, sort_order: __, ...input } = photo;
                   void _;
@@ -1118,7 +1127,7 @@ function CharacterEditor({
   return (
     <div className="overlay">
       <section
-        className="drawer"
+        className="drawer character-editor"
         role="dialog"
         aria-modal="true"
         aria-labelledby="editor-title"
@@ -1146,132 +1155,134 @@ function CharacterEditor({
             </div>
           )}
         </div>
-        <form onSubmit={submit}>
-          <fieldset disabled={!editable || busy}>
-            <div className="character-layout">
-              <div className="character-fields">
-                <div className="form-row">
+        <div className="character-editor-body">
+          <form onSubmit={submit}>
+            <fieldset disabled={!editable || busy}>
+              <div className="character-layout">
+                <div className="character-fields">
+                  <div className="form-row">
+                    <label>
+                      名字
+                      <input
+                        value={draft.name}
+                        maxLength={64}
+                        required
+                        onChange={(e) => field('name', e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      定位（Role）
+                      <input
+                        value={draft.archetype}
+                        maxLength={64}
+                        required
+                        onChange={(e) => field('archetype', e.target.value)}
+                      />
+                    </label>
+                  </div>
                   <label>
-                    名字
+                    标签
                     <input
-                      value={draft.name}
-                      maxLength={64}
-                      required
-                      onChange={(e) => field('name', e.target.value)}
+                      value={tags}
+                      placeholder="用逗号分隔"
+                      onChange={(e) => setTags(e.target.value)}
                     />
                   </label>
                   <label>
-                    定位（Role）
-                    <input
-                      value={draft.archetype}
-                      maxLength={64}
-                      required
-                      onChange={(e) => field('archetype', e.target.value)}
+                    角色宣言（Discover）
+                    <textarea
+                      rows={3}
+                      maxLength={2000}
+                      value={draft.bio}
+                      onChange={(e) => field('bio', e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    长人设
+                    <textarea
+                      rows={6}
+                      maxLength={8000}
+                      required={publisher}
+                      value={draft.system_prompt}
+                      onChange={(e) => field('system_prompt', e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    首条消息招呼语
+                    <small>仅在新聊天中发送一次</small>
+                    <textarea
+                      rows={3}
+                      maxLength={4000}
+                      value={draft.first_message ?? ''}
+                      onChange={(e) => field('first_message', e.target.value)}
                     />
                   </label>
                 </div>
-                <label>
-                  标签
-                  <input
-                    value={tags}
-                    placeholder="用逗号分隔"
-                    onChange={(e) => setTags(e.target.value)}
+                <div className="character-cover">
+                  <label>角色封面</label>
+                  <ImageUploader
+                    path={draft.cover_object_key}
+                    token={token}
+                    disabled={!editable || busy}
+                    label="封面"
+                    upload={upload}
+                    onChange={(path) => field('cover_object_key', path)}
                   />
-                </label>
-                <label>
-                  角色宣言（Discover）
-                  <textarea
-                    rows={3}
-                    maxLength={2000}
-                    value={draft.bio}
-                    onChange={(e) => field('bio', e.target.value)}
-                  />
-                </label>
-                <label>
-                  长人设
-                  <textarea
-                    rows={6}
-                    maxLength={8000}
-                    required={publisher}
-                    value={draft.system_prompt}
-                    onChange={(e) => field('system_prompt', e.target.value)}
-                  />
-                </label>
-                <label>
-                  首条消息招呼语
-                  <small>仅在新聊天中发送一次</small>
-                  <textarea
-                    rows={3}
-                    maxLength={4000}
-                    value={draft.first_message ?? ''}
-                    onChange={(e) => field('first_message', e.target.value)}
-                  />
-                </label>
-              </div>
-              <div className="character-cover">
-                <label>角色封面</label>
-                <ImageUploader
-                  path={draft.cover_object_key}
-                  token={token}
-                  disabled={!editable || busy}
-                  label="封面"
-                  upload={upload}
-                  onChange={(path) => field('cover_object_key', path)}
-                />
-                {draft.cover_object_key && (
-                  <div className="avatar-framing">
-                    <label>
-                      头像构图
-                      <span className="label-help">
-                        上下调整，让脸部位于圆形头像内
-                      </span>
-                      <input
-                        type="range"
-                        min="0"
-                        max="1"
-                        step="0.01"
-                        value={draft.avatar_focus_y ?? 0.2}
-                        onChange={(event) =>
-                          field('avatar_focus_y', Number(event.target.value))
-                        }
-                      />
-                    </label>
-                    <div className="avatar-framing-preview">
-                      <Asset
-                        path={draft.cover_object_key}
-                        token={token}
-                        focus={draft.avatar_focus_y ?? 0.2}
-                      />
+                  {draft.cover_object_key && (
+                    <div className="avatar-framing">
+                      <label>
+                        头像构图
+                        <span className="label-help">
+                          上下调整，让脸部位于圆形头像内
+                        </span>
+                        <input
+                          type="range"
+                          min="0"
+                          max="1"
+                          step="0.01"
+                          value={draft.avatar_focus_y ?? 0.2}
+                          onChange={(event) =>
+                            field('avatar_focus_y', Number(event.target.value))
+                          }
+                        />
+                      </label>
+                      <div className="avatar-framing-preview">
+                        <Asset
+                          path={draft.cover_object_key}
+                          token={token}
+                          focus={draft.avatar_focus_y ?? 0.2}
+                        />
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
-            </div>
-          </fieldset>
-          {localError && (
-            <p className="error" role="alert">
-              {localError}
-            </p>
-          )}
-          <div className="drawer-actions">
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy}
-              onClick={close}
-            >
-              关闭
-            </button>
-            {editable && (
-              <button className="primary" disabled={busy}>
-                {busy ? '保存中…' : '保存更新'}
-              </button>
+            </fieldset>
+            {localError && (
+              <p className="error" role="alert">
+                {localError}
+              </p>
             )}
-          </div>
-        </form>
-        <section className="character-photos" aria-label="角色照片">
-          {photosSection}
-        </section>
+            <div className="drawer-actions">
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy}
+                onClick={close}
+              >
+                关闭
+              </button>
+              {editable && (
+                <button className="primary" disabled={busy}>
+                  {busy ? '保存中…' : '保存更新'}
+                </button>
+              )}
+            </div>
+          </form>
+          <section className="character-photos" aria-label="角色照片">
+            {photosSection}
+          </section>
+        </div>
       </section>
     </div>
   );

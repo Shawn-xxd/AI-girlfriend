@@ -74,4 +74,9 @@ export const migrations = [
     file: '20261129142810_photo_collections.sql',
     sha256: '6106502385a5a1815086627055b7ae792050cbed925c6e53be790f1b770a27f4',
   },
+  {
+    version: '20261130123727',
+    file: '20261130123727_photo_deletion.sql',
+    sha256: '28e00f960a5f32df38d00956650d677979297f8ce2adae1df191220e572dc3e4',
+  },
 ];

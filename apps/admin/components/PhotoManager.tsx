@@ -21,6 +21,7 @@ import type {
   AdminPhoto,
   AdminPhotoAppendInput,
   AdminPhotoCollectionInput,
+  AdminPhotoDeleteInput,
 } from '@companion/shared';
 import {
   collectionInput,
@@ -46,6 +47,7 @@ export function PhotoManager({
   append,
   saveCollection,
   replace,
+  remove,
   refresh,
   renderAsset,
   onBusy,
@@ -59,6 +61,7 @@ export function PhotoManager({
   append(input: AdminPhotoAppendInput): Promise<AdminPhoto[]>;
   saveCollection(input: AdminPhotoCollectionInput): Promise<AdminPhoto[]>;
   replace(photo: AdminPhoto, path: string): Promise<void>;
+  remove(input: AdminPhotoDeleteInput): Promise<AdminPhoto[]>;
   refresh(): Promise<AdminPhoto[]>;
   renderAsset(photo: AdminPhoto): ReactNode;
   onBusy(value: boolean): void;
@@ -291,6 +294,29 @@ export function PhotoManager({
                           await replace(photo, asset.path);
                         })
                       }
+                      onRemove={() => {
+                        const note =
+                          photo.kind === 'level'
+                            ? '后续等级图将自动前移。'
+                            : '';
+                        if (
+                          !window.confirm(
+                            `删除这张照片？${note}已发送到聊天中的照片仍会保留。`,
+                          )
+                        )
+                          return;
+                        void run(async () => {
+                          const result = await remove({
+                            ...collectionInput(
+                              characterId,
+                              kind,
+                              sortPhotos(photos.filter((p) => p.kind === kind)),
+                            ),
+                            id: photo.id,
+                          });
+                          setPrices(priceInputs(result));
+                        });
+                      }}
                       renderAsset={renderAsset}
                     />
                   ))}
@@ -383,6 +409,7 @@ function PhotoTile({
   price,
   onPrice,
   onReplace,
+  onRemove,
   renderAsset,
 }: {
   photo: AdminPhoto;
@@ -393,6 +420,7 @@ function PhotoTile({
   price: string;
   onPrice(value: string): void;
   onReplace(file: File): void;
+  onRemove(): void;
   renderAsset(photo: AdminPhoto): ReactNode;
 }) {
   const {
@@ -462,6 +490,15 @@ function PhotoTile({
               onClick={() => replacement.current?.click()}
             >
               替换
+            </button>
+            <button
+              type="button"
+              className="text-button collection-delete"
+              disabled={disabled}
+              onClick={onRemove}
+              aria-label={`删除${photo.kind === 'level' ? '等级图' : '私密图'} ${photo.sort_order}`}
+            >
+              删除
             </button>
             <input
               ref={replacement}

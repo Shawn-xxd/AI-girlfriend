@@ -379,6 +379,7 @@ export type Database = {
           title: string;
           required_level: number | null;
           sort_order: number;
+          deleted_at: string | null;
           diamond_price: number | null;
           object_key: string;
           revision: number;
@@ -393,6 +394,7 @@ export type Database = {
           title?: string;
           required_level?: number | null;
           sort_order?: number;
+          deleted_at?: string | null;
           diamond_price?: number | null;
           object_key: string;
           revision?: number;
@@ -442,6 +444,17 @@ export type Database = {
     };
     Views: Record<never, never>;
     Functions: {
+      companion_admin_delete_photo_v1: {
+        Args: {
+          p_actor: string;
+          p_role: string;
+          p_id: string;
+          p_character: string;
+          p_kind: string;
+          p_photos: Json;
+        };
+        Returns: Json;
+      };
       companion_admin_append_photo_v1: {
         Args: {
           p_actor: string;

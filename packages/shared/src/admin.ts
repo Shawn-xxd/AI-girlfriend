@@ -157,6 +157,12 @@ export const adminPhotoCollectionInput = z
     message: '照片不能重复',
   });
 export type AdminPhotoAppendInput = z.infer<typeof adminPhotoAppendInput>;
+export const adminPhotoDeleteInput = adminPhotoCollectionInput
+  .safeExtend({ id: z.uuid() })
+  .refine((x) => x.photos.some((p) => p.id === x.id), {
+    message: '待删除的照片必须在当前相册中',
+  });
+export type AdminPhotoDeleteInput = z.infer<typeof adminPhotoDeleteInput>;
 export type AdminPhotoCollectionInput = z.infer<
   typeof adminPhotoCollectionInput
 >;

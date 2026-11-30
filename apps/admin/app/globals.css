@@ -9,6 +9,9 @@
 * {
   box-sizing: border-box;
 }
+[hidden] {
+  display: none !important;
+}
 body {
   margin: 0;
   background: var(--paper);
@@ -1153,6 +1156,30 @@ pre {
   display: grid;
   gap: 28px;
 }
+.drawer.character-editor {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+.character-editor > .drawer-header {
+  position: static;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 20px 28px;
+  z-index: 2;
+}
+.character-editor-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 24px 28px;
+}
+.character-editor-body .drawer-actions {
+  position: static;
+  margin-bottom: 24px;
+}
 .photo-collection {
   border-top: 1px solid var(--border, #e0e5ef);
   padding-top: 20px;
@@ -1214,7 +1241,7 @@ pre {
 }
 .collection-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
   align-items: start;
 }
@@ -1239,6 +1266,7 @@ pre {
   height: 100%;
   aspect-ratio: 4 / 5;
   border-radius: 0;
+  max-height: none;
 }
 .collection-photo img {
   user-select: none;
@@ -1267,15 +1295,15 @@ pre {
   font-size: 1rem;
 }
 .collection-card-actions {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   padding: 5px 8px;
 }
 .collection-handle {
   touch-action: none;
-  min-width: 40px;
+  min-width: 32px;
   min-height: 40px;
   padding: 0;
   border: 0;
@@ -1294,6 +1322,16 @@ pre {
 .collection-card-actions .text-button {
   min-height: 40px;
   font-size: 0.875rem;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+.collection-card-actions .collection-delete {
+  color: #c63b3b;
+}
+@media (max-width: 900px) {
+  .collection-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .collection-empty {
   margin: 8px 0;
@@ -1307,7 +1345,7 @@ pre {
   font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
-@media (max-width: 520px) {
+@media (max-width: 640px) {
   .collection-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
@@ -1317,5 +1355,11 @@ pre {
   }
   .collection-heading .primary {
     white-space: nowrap;
+  }
+  .character-editor > .drawer-header {
+    padding: 16px 18px;
+  }
+  .character-editor-body {
+    padding: 20px 18px;
   }
 }

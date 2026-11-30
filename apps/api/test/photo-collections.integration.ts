@@ -188,4 +188,89 @@ describe('photo collection HTTP boundary against development Supabase', () => {
       .expect(400);
     expect((await snapshot()).map((p) => p.id)).toEqual([photoA, photoB]);
   });
+  it('rejects unauthorized, stale and incomplete deletions', async () => {
+    const rows = (await snapshot()).map(({ id, revision, diamond_price }) => ({
+      id,
+      revision,
+      diamond_price,
+    }));
+    const input = {
+      id: photoA,
+      character_id: character,
+      kind: 'diamond',
+      photos: rows,
+    };
+    await request(app!.getHttpServer())
+      .post('/v1/admin/photos/delete')
+      .send(input)
+      .expect(401);
+    for (const role of ['viewer', 'editor'])
+      await request(app!.getHttpServer())
+        .post('/v1/admin/photos/delete')
+        .set(auth(role))
+        .send(input)
+        .expect(403);
+    await request(app!.getHttpServer())
+      .post('/v1/admin/photos/delete')
+      .set(auth())
+      .send({ ...input, photos: rows.slice(0, 1) })
+      .expect(409);
+    await request(app!.getHttpServer())
+      .post('/v1/admin/photos/delete')
+      .set(auth())
+      .send({
+        ...input,
+        photos: rows.map((p) => ({ ...p, revision: p.revision + 1 })),
+      })
+      .expect(409);
+    await request(app!.getHttpServer())
+      .post('/v1/admin/photos/delete')
+      .set(auth())
+      .send({ ...input, id: randomUUID() })
+      .expect(400);
+    expect((await snapshot()).map((p) => p.id)).toEqual([photoA, photoB]);
+  });
+  it('omits retired photos and metadata, and safely retries a completed deletion without another audit', async () => {
+    const rows = (await snapshot()).map(({ id, revision, diamond_price }) => ({
+      id,
+      revision,
+      diamond_price,
+    }));
+    // This is a temporary fixture retirement. The mutation/audit transaction itself
+    // is covered by rollback-only real SQL assertions, keeping append-only audits clean.
+    const retired = await database.client
+      .from('companion_photos')
+      .update({ deleted_at: new Date().toISOString(), published: false })
+      .eq('id', photoB);
+    expect(retired.error).toBeNull();
+    const result = await request(app!.getHttpServer())
+      .post('/v1/admin/photos/delete')
+      .set(auth())
+      .send({
+        id: photoB,
+        character_id: character,
+        kind: 'diamond',
+        photos: rows,
+      })
+      .expect(201);
+    expect(result.body.items.map((p: { id: string }) => p.id)).toEqual([
+      photoA,
+    ]);
+    const current = await request(app!.getHttpServer())
+      .get(`/v1/admin/photos?characterId=${character}&ordered=1`)
+      .set(auth())
+      .expect(200);
+    expect(current.body.items.map((p: { id: string }) => p.id)).toEqual([
+      photoA,
+    ]);
+    expect(current.body.items.every((p: object) => !('deleted_at' in p))).toBe(
+      true,
+    );
+    const audit = await database.client
+      .from('companion_admin_audit')
+      .select('id')
+      .in('actor_id', identities);
+    expect(audit.error).toBeNull();
+    expect(audit.data).toEqual([]);
+  });
 });
