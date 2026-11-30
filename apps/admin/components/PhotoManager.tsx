@@ -306,7 +306,7 @@ export function PhotoManager({
                         )
                           return;
                         void run(async () => {
-                          const result = await remove({
+                          await remove({
                             ...collectionInput(
                               characterId,
                               kind,
@@ -314,7 +314,6 @@ export function PhotoManager({
                             ),
                             id: photo.id,
                           });
-                          setPrices(priceInputs(result));
                         });
                       }}
                       renderAsset={renderAsset}
