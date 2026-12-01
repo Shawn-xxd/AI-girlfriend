@@ -5,7 +5,14 @@ import { blockingLoadError } from '../api/loading-policy';
 import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import { describeCharacterLoadFailure } from '../api/load-failure';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Image,
   ActivityIndicator,
@@ -61,7 +68,6 @@ export default function DiscoverScreen() {
   >(null);
   const [moving, setMoving] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
-  const position = useRef(new Animated.ValueXY()).current;
   const selectionLock = useRef(false);
   const motionLock = useRef(false);
   const previousOwner = useRef(userId);
@@ -75,6 +81,15 @@ export default function DiscoverScreen() {
     : (characters.data?.characters ?? []);
   const remaining = remainingCharacters(items, dismissed);
   const current = remaining[0];
+  // Every promoted card starts at rest. Never reset the outgoing card on screen.
+  const position = useMemo(() => new Animated.ValueXY(), [current?.id]);
+  const activeId = useRef(current?.id);
+  useLayoutEffect(() => {
+    activeId.current = current?.id;
+    motionLock.current = false;
+    setMoving(false);
+  }, [current?.id]);
+  useEffect(() => () => position.stopAnimation(), [position]);
   const currentCover = current?.coverUrl,
     nextCover = remaining[1]?.coverUrl;
   useEffect(() => {
@@ -114,16 +129,26 @@ export default function DiscoverScreen() {
       duration: reduceMotion ? 0 : 180,
       useNativeDriver: true,
     }).start(({ finished }) => {
-      position.setValue({ x: 0, y: 0 });
-      setMoving(false);
-      motionLock.current = false;
-      if (!finished) return;
+      if (activeId.current !== current.id) return;
+      if (!finished) {
+        position.setValue({ x: 0, y: 0 });
+        setMoving(false);
+        motionLock.current = false;
+        return;
+      }
       if (direction === 'skip') {
+        // The already-mounted next card is revealed while this card exits.
+        // Keep this card offscreen until React removes it in the next commit.
         setSheet(null);
         setDismissed((ids) =>
           ids.includes(current.id) ? ids : [...ids, current.id],
         );
-      } else choose();
+      } else {
+        position.setValue({ x: 0, y: 0 });
+        setMoving(false);
+        motionLock.current = false;
+        choose();
+      }
     });
   }
   const responder = useMemo(
@@ -131,13 +156,16 @@ export default function DiscoverScreen() {
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, gesture) =>
           !pending &&
+          !motionLock.current &&
+          !selectionLock.current &&
           Math.abs(gesture.dx) > 10 &&
           Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5,
         onPanResponderMove: (_, gesture) => {
-          if (!pending)
+          if (!pending && !motionLock.current)
             position.setValue({ x: gesture.dx, y: gesture.dy * 0.08 });
         },
         onPanResponderRelease: (_, gesture) => {
+          if (motionLock.current) return;
           const intent = swipeIntent(
             gesture.dx,
             gesture.dy,
@@ -156,7 +184,7 @@ export default function DiscoverScreen() {
         onPanResponderTerminationRequest: () => true,
         // Gesture handlers must use the currently displayed card and request state.
       }),
-    [current?.id, pending, width, reduceMotion, userId],
+    [current?.id, pending, width, reduceMotion, userId, position],
   );
   const rotate = position.x.interpolate({
     inputRange: [-400, 0, 400],
@@ -238,127 +266,160 @@ export default function DiscoverScreen() {
             )}
           </View>
         ) : (
-          <Animated.View
-            {...responder.panHandlers}
-            style={[
-              styles.card,
-              { transform: [...position.getTranslateTransform(), { rotate }] },
-            ]}
-          >
-            {current.coverUrl ? (
-              <Image
-                source={{ uri: current.coverUrl, cache: 'force-cache' }}
-                style={StyleSheet.absoluteFill}
-                resizeMode="cover"
-              />
-            ) : current.portraitIndex !== undefined ? (
-              <Portrait
-                index={current.portraitIndex}
-                style={StyleSheet.absoluteFill}
-              />
-            ) : (
-              <View style={styles.coverPlaceholder}>
-                <DiscoverIcon name="heart" color="#4e4547" size={70} />
-              </View>
-            )}
-            <LinearGradient
-              pointerEvents="none"
-              colors={[
-                '#00000038',
-                'transparent',
-                '#00000008',
-                '#000000d9',
-                '#000000',
-              ]}
-              locations={[0, 0.25, 0.48, 0.78, 1]}
-              style={StyleSheet.absoluteFill}
-            />
-            <View
-              style={[styles.cardBottom, compact && styles.cardBottomCompact]}
-            >
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`About ${current.name}`}
-                disabled={pending}
-                onPress={() => setSheet('character')}
-                style={({ pressed }) => [
-                  styles.nameRow,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text
-                  accessibilityRole="header"
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.65}
-                  style={[styles.name, compact && styles.nameCompact]}
-                >
-                  {current.name}
-                </Text>
-                <View style={styles.archetypeBadge}>
-                  <Text numberOfLines={1} style={styles.archetype}>
-                    {current.archetype}
-                  </Text>
-                </View>
-              </Pressable>
-              <Text
-                numberOfLines={compact ? 2 : 3}
-                style={[styles.bio, compact && styles.bioCompact]}
-              >
-                {current.bio}
-              </Text>
-              <View style={styles.tags}>
-                {[...new Set(current.tags)].slice(0, 3).map((tag) => (
-                  <View key={tag} style={styles.tag}>
-                    <Text numberOfLines={1} style={styles.tagText}>
-                      #{tag.replace(/^#+/, '')}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-              <View
-                style={[styles.controls, compact && styles.controlsCompact]}
-              >
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Skip ${current.name}`}
-                  disabled={pending}
-                  onPress={() => swipe('skip')}
-                  style={({ pressed }) => [
-                    styles.skip,
-                    compact && styles.controlCompact,
-                    pressed && styles.pressed,
-                    pending && styles.disabled,
-                  ]}
-                >
-                  <DiscoverIcon
-                    name="close"
-                    size={compact ? 39 : 47}
-                    color="#dd1105"
-                    strokeWidth={4.6}
-                  />
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Choose ${current.name}`}
-                  disabled={pending}
-                  onPress={choose}
-                  style={({ pressed }) => [
-                    styles.heart,
-                    compact && styles.controlCompact,
-                    pressed && styles.pressed,
-                    pending && styles.disabled,
-                  ]}
-                >
-                  <DiscoverIcon
-                    name="heart"
-                    size={compact ? 43 : 55}
-                    strokeWidth={0}
-                  />
-                </Pressable>
-              </View>
-            </View>
-          </Animated.View>
+          <View style={styles.cardStack}>
+            {remaining
+              .slice(0, 2)
+              .reverse()
+              .map((character) => {
+                const foreground = character.id === current.id;
+                return (
+                  <Animated.View
+                    key={character.id}
+                    testID={`discover-card-${character.id}`}
+                    {...(foreground ? responder.panHandlers : {})}
+                    pointerEvents={foreground ? 'auto' : 'none'}
+                    aria-hidden={!foreground}
+                    accessibilityElementsHidden={!foreground}
+                    importantForAccessibility={
+                      foreground ? 'auto' : 'no-hide-descendants'
+                    }
+                    style={[
+                      styles.card,
+                      StyleSheet.absoluteFill,
+                      foreground && {
+                        transform: [
+                          ...position.getTranslateTransform(),
+                          { rotate },
+                        ],
+                      },
+                    ]}
+                  >
+                    {character.coverUrl ? (
+                      <Image
+                        source={{
+                          uri: character.coverUrl,
+                          cache: 'force-cache',
+                        }}
+                        style={StyleSheet.absoluteFill}
+                        resizeMode="cover"
+                      />
+                    ) : character.portraitIndex !== undefined ? (
+                      <Portrait
+                        index={character.portraitIndex}
+                        style={StyleSheet.absoluteFill}
+                      />
+                    ) : (
+                      <View style={styles.coverPlaceholder}>
+                        <DiscoverIcon name="heart" color="#4e4547" size={70} />
+                      </View>
+                    )}
+                    <LinearGradient
+                      pointerEvents="none"
+                      colors={[
+                        '#00000038',
+                        'transparent',
+                        '#00000008',
+                        '#000000d9',
+                        '#000000',
+                      ]}
+                      locations={[0, 0.25, 0.48, 0.78, 1]}
+                      style={StyleSheet.absoluteFill}
+                    />
+                    <View
+                      style={[
+                        styles.cardBottom,
+                        compact && styles.cardBottomCompact,
+                      ]}
+                    >
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`About ${character.name}`}
+                        disabled={pending || !foreground}
+                        onPress={() => setSheet('character')}
+                        style={({ pressed }) => [
+                          styles.nameRow,
+                          pressed && styles.pressed,
+                        ]}
+                      >
+                        <Text
+                          accessibilityRole="header"
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.65}
+                          style={[styles.name, compact && styles.nameCompact]}
+                        >
+                          {character.name}
+                        </Text>
+                        <View style={styles.archetypeBadge}>
+                          <Text numberOfLines={1} style={styles.archetype}>
+                            {character.archetype}
+                          </Text>
+                        </View>
+                      </Pressable>
+                      <Text
+                        numberOfLines={compact ? 2 : 3}
+                        style={[styles.bio, compact && styles.bioCompact]}
+                      >
+                        {character.bio}
+                      </Text>
+                      <View style={styles.tags}>
+                        {[...new Set(character.tags)].slice(0, 3).map((tag) => (
+                          <View key={tag} style={styles.tag}>
+                            <Text numberOfLines={1} style={styles.tagText}>
+                              #{tag.replace(/^#+/, '')}
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
+                      <View
+                        style={[
+                          styles.controls,
+                          compact && styles.controlsCompact,
+                        ]}
+                      >
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Skip ${character.name}`}
+                          disabled={pending || !foreground}
+                          onPress={() => swipe('skip')}
+                          style={({ pressed }) => [
+                            styles.skip,
+                            compact && styles.controlCompact,
+                            pressed && styles.pressed,
+                            pending && styles.disabled,
+                          ]}
+                        >
+                          <DiscoverIcon
+                            name="close"
+                            size={compact ? 39 : 47}
+                            color="#dd1105"
+                            strokeWidth={4.6}
+                          />
+                        </Pressable>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Choose ${character.name}`}
+                          disabled={pending || !foreground}
+                          onPress={choose}
+                          style={({ pressed }) => [
+                            styles.heart,
+                            compact && styles.controlCompact,
+                            pressed && styles.pressed,
+                            pending && styles.disabled,
+                          ]}
+                        >
+                          <DiscoverIcon
+                            name="heart"
+                            size={compact ? 43 : 55}
+                            strokeWidth={0}
+                          />
+                        </Pressable>
+                      </View>
+                    </View>
+                  </Animated.View>
+                );
+              })}
+          </View>
         )}
         <View
           pointerEvents="box-none"

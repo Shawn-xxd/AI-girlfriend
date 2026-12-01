@@ -27,6 +27,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   premiumGlyph: { position: 'relative', zIndex: 1 },
+  cardStack: { flex: 1 },
   card: { flex: 1, backgroundColor: '#201c1e' },
   coverPlaceholder: {
     ...StyleSheet.absoluteFill,
