@@ -1,7 +1,8 @@
 import type { CharacterList, CurrentUser } from '@companion/shared';
 import type { GuestSessionState } from '../auth/session-core';
 import { blockingLoadError, viewerOwner } from '../api/loading-policy';
-export const STARTUP_MAX_WAIT_MS = 6000;
+// A slow-start hint, not a network failure deadline.
+export const STARTUP_SOFT_WAIT_MS = 6000;
 type StartupState = {
   hydrated: boolean;
   completed: boolean;
@@ -21,8 +22,7 @@ type StartupState = {
 export function startupPhase(
   input: StartupState,
 ): 'loading' | 'ready' | 'error' {
-  if (!input.hydrated || !input.destinationReady)
-    return input.expired ? 'error' : 'loading';
+  if (!input.hydrated || !input.destinationReady) return 'loading';
   // First-run onboarding and explicit design preview need no backend identity or catalog.
   if (!input.completed || input.preview) return 'ready';
   const viewerReady = !!viewerOwner(
@@ -31,11 +31,14 @@ export function startupPhase(
     input.viewerError,
   );
   const catalogBlocked = blockingLoadError(input.catalogError, input.catalog);
-  if (viewerReady && input.catalog && !catalogBlocked && input.coverReady)
+  if (
+    viewerReady &&
+    input.catalog &&
+    !catalogBlocked &&
+    (input.coverReady || input.coverFailed || input.expired)
+  )
     return 'ready';
   if (
-    input.expired ||
-    input.coverFailed ||
     input.guest.status === 'error' ||
     (!input.viewerFetching &&
       blockingLoadError(input.viewerError, input.viewer)) ||

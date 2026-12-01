@@ -81,16 +81,42 @@ it('uses same-owner cached data during a temporary refresh failure instead of ad
     }),
   ).toBe('ready');
 });
-it('shows an error/retry view on failed assets or a startup deadline', () => {
+it('treats cover prefetch as optional after failure or the soft deadline', () => {
   expect(startupPhase({ ...ready, coverReady: false, coverFailed: true })).toBe(
-    'error',
+    'ready',
   );
   expect(startupPhase({ ...ready, coverReady: false, expired: true })).toBe(
-    'error',
+    'ready',
   );
   expect(startupPhase({ ...ready, hydrated: false, expired: true })).toBe(
-    'error',
+    'loading',
   );
+  expect(
+    startupPhase({ ...ready, destinationReady: false, expired: true }),
+  ).toBe('loading');
+  expect(startupPhase({ ...ready, expired: true })).toBe('ready');
+});
+it('does not report a failure while identity or API requests are still pending after six seconds', () => {
+  const pending = {
+    ...ready,
+    viewer: undefined,
+    catalog: undefined,
+    viewerFetching: true,
+    catalogFetching: true,
+    coverReady: false,
+  };
+  expect(startupPhase(pending)).toBe('loading');
+  expect(startupPhase({ ...pending, expired: true })).toBe('loading');
+  expect(
+    startupPhase({
+      ...pending,
+      guest: { status: 'loading', error: null },
+      expired: true,
+    }),
+  ).toBe('loading');
+  expect(startupPhase({ ...ready, expired: true })).toBe('ready');
+});
+it('still reports genuine settled session and request failures after the soft deadline', () => {
   expect(
     startupPhase({
       ...ready,
@@ -100,7 +126,29 @@ it('shows an error/retry view on failed assets or a startup deadline', () => {
       },
     }),
   ).toBe('error');
-  expect(startupPhase({ ...ready, expired: true })).toBe('ready');
+  expect(
+    startupPhase({
+      ...ready,
+      catalog: undefined,
+      catalogError: new MobileApiError('unavailable'),
+      expired: true,
+    }),
+  ).toBe('error');
+  expect(
+    startupPhase({
+      ...ready,
+      viewerError: new MobileApiError('unauthorized'),
+      expired: true,
+    }),
+  ).toBe('error');
+  expect(
+    startupPhase({
+      ...ready,
+      catalogError: new MobileApiError('invalid_response'),
+      coverFailed: true,
+      expired: true,
+    }),
+  ).toBe('error');
 });
 it('allows explicit retry to wait for a response without treating stale errors as success', () => {
   expect(

@@ -30,7 +30,7 @@ import {
   viewerQuery,
 } from '../api/loading-policy';
 import { prefetchCovers } from '../components/cover-prefetch';
-import { STARTUP_MAX_WAIT_MS, startupPhase } from './policy';
+import { STARTUP_SOFT_WAIT_MS, startupPhase } from './policy';
 import wordmark from '../../assets/images/startup-wordmark.png';
 
 // Expo recommends holding the native screen at module scope, before routing starts.
@@ -94,7 +94,7 @@ function Preparation({ finish }: { finish: () => void }) {
     };
   }, [enabled, owner, firstCover, coverKey]);
   useEffect(() => {
-    const timer = setTimeout(() => setExpired(true), STARTUP_MAX_WAIT_MS);
+    const timer = setTimeout(() => setExpired(true), STARTUP_SOFT_WAIT_MS);
     return () => clearTimeout(timer);
   }, [attempt]);
   const firstSegment = segments[0];
@@ -191,7 +191,21 @@ function Preparation({ finish }: { finish: () => void }) {
           </Pressable>
         </View>
       ) : (
-        <StartupLoadingBar />
+        <>
+          <StartupLoadingBar />
+          {expired && (
+            <View style={[s.feedback, s.slowFeedback]}>
+              <Pressable
+                onPress={finish}
+                style={s.continueButton}
+                accessibilityRole="button"
+                accessibilityLabel="Continue to app"
+              >
+                <Text style={s.continueText}>Continue</Text>
+              </Pressable>
+            </View>
+          )}
+        </>
       )}
     </View>
   );
@@ -254,6 +268,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 24,
   },
   message: { color: '#b8b6b6', fontSize: 14, textAlign: 'center' },
+  slowFeedback: { marginTop: 18 },
   retry: {
     minHeight: 44,
     minWidth: 160,
