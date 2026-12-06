@@ -38,7 +38,8 @@ export function CharacterBackdrop({
                 '#111112',
               ]
             : [
-                '#141318b3',
+                '#141318d9',
+                '#14131899',
                 '#14131800',
                 '#14131800',
                 '#141318b8',
@@ -49,7 +50,7 @@ export function CharacterBackdrop({
         locations={
           loading
             ? [0, 0.16, 0.32, 0.52, 0.82, 1]
-            : [0, 0.18, 0.38, 0.62, 0.85, 1]
+            : [0, 0.12, 0.22, 0.38, 0.62, 0.85, 1]
         }
         style={StyleSheet.absoluteFill}
       />
