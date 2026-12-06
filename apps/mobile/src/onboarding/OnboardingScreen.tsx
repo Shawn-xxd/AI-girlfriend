@@ -23,6 +23,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Image as ExpoImage } from 'expo-image';
+import welcomePhoto from '../../assets/images/onboarding-welcome.webp';
+import avaPhoto from '../../assets/images/onboarding-ava.webp';
+import meiPhoto from '../../assets/images/onboarding-mei.webp';
+import islaPhoto from '../../assets/images/onboarding-isla.webp';
+import rubyPhoto from '../../assets/images/onboarding-ruby.webp';
+import sofiaPhoto from '../../assets/images/onboarding-sofia.webp';
 import Svg, { Path } from 'react-native-svg';
 import {
   FAVORITE_OPTIONS,
@@ -36,22 +43,17 @@ import {
 } from './model';
 import { useStore, type StoreApi } from 'zustand';
 import { onboardingStore, type OnboardingState } from './store';
-import { Portrait } from './Portrait';
 
-import { RED, styles } from './styles';
+import { RED, styles, welcomeStyles } from './styles';
 const BACKGROUNDS: Record<OnboardingStep, number> = {
-  splash: 0,
-  welcome: 0,
-  'role-play': 1,
-  characters: 2,
-  privacy: 2,
-  meet: 3,
-  profile: 3,
-  interests: 4,
-  favorites: 4,
-  goals: 1,
-  match: 5,
-  offer: 2,
+  splash: welcomePhoto,
+  welcome: welcomePhoto,
+  profile: meiPhoto,
+  interests: avaPhoto,
+  favorites: sofiaPhoto,
+  goals: islaPhoto,
+  match: rubyPhoto,
+  offer: sofiaPhoto,
 };
 
 function Mark({
@@ -85,11 +87,7 @@ function Mark({
 }
 
 function Brand({ large = false }: { large?: boolean }) {
-  return (
-    <Text style={[styles.brand, large && styles.largeBrand]}>
-      FLIRT<Text style={styles.red}>LY</Text>
-    </Text>
-  );
+  return <Text style={[styles.brand, large && styles.largeBrand]}>TEMPTA</Text>;
 }
 
 function Choice({
@@ -139,13 +137,21 @@ function Choice({
 function ChatBubble({
   children,
   right = false,
+  welcome = false,
 }: {
   children: ReactNode;
   right?: boolean;
+  welcome?: boolean;
 }) {
   return (
     <View style={[styles.bubble, right && styles.rightBubble]}>
-      <Text style={[styles.bubbleText, right && styles.rightBubbleText]}>
+      <Text
+        style={[
+          styles.bubbleText,
+          right && styles.rightBubbleText,
+          welcome && welcomeStyles.bubbleText,
+        ]}
+      >
         {children}
       </Text>
     </View>
@@ -235,7 +241,6 @@ export function OnboardingScreen({
 
   const showBack = ONBOARDING_STEPS.indexOf(step) > 1;
   const isOffer = step === 'offer';
-  const isIntro = ['role-play', 'characters', 'privacy'].includes(step);
   const isForm = ['profile', 'interests', 'favorites', 'goals'].includes(step);
   const disabled =
     (step === 'welcome' && !draft.adultConfirmed) ||
@@ -250,24 +255,6 @@ export function OnboardingScreen({
   const headings: Partial<
     Record<OnboardingStep, { title: string; description: string }>
   > = {
-    'role-play': {
-      title: 'ROLE PLAY',
-      description: 'You can choose any plot and various roles of girls',
-    },
-    characters: {
-      title: 'CHARACTERS FOR\nEVERY TASTE! ❤️',
-      description:
-        'Realize your dreams by connecting with a vast and diverse array of girls!',
-    },
-    privacy: {
-      title: 'SAFE & SECURE\nMESSAGING',
-      description:
-        'You choose what to share.\nGet to know how your information is handled.',
-    },
-    meet: {
-      title: 'AI Girls want to meet\nyou ❤️',
-      description: '',
-    },
     profile: {
       title: 'Who are You,\nsweetie? 😍',
       description: 'Tell me more about yourself.',
@@ -298,11 +285,33 @@ export function OnboardingScreen({
   return (
     <View style={styles.canvas}>
       <View style={[styles.phone, { maxWidth: 393 }]}>
-        <Portrait
-          index={BACKGROUNDS[step]}
-          style={StyleSheet.absoluteFill}
-          onReady={() => setImageReady(true)}
-        />
+        {step === 'splash' || step === 'welcome' ? (
+          <ExpoImage
+            source={welcomePhoto}
+            contentFit="cover"
+            contentPosition="center"
+            cachePolicy="memory-disk"
+            onLoadEnd={() => setImageReady(true)}
+            accessible={false}
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              top: -height * 0.12,
+              height: height * 1.12,
+            }}
+          />
+        ) : (
+          <ExpoImage
+            source={BACKGROUNDS[step]}
+            contentFit="cover"
+            contentPosition="top center"
+            cachePolicy="memory-disk"
+            onLoadEnd={() => setImageReady(true)}
+            accessible={false}
+            style={StyleSheet.absoluteFill}
+          />
+        )}
         <LinearGradient
           pointerEvents="none"
           colors={[
@@ -354,7 +363,7 @@ export function OnboardingScreen({
                   },
                 ]}
               >
-                {showBack && ONBOARDING_STEPS.indexOf(step) >= 5 ? (
+                {showBack ? (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Go back"
@@ -389,7 +398,10 @@ export function OnboardingScreen({
                       paddingHorizontal: 17,
                       paddingBottom: height * 0.064,
                     },
-                    { paddingTop: height < 700 ? 72 : 140 },
+                    { paddingTop: height < 700 ? 16 : 56 },
+                    step === 'welcome' && {
+                      paddingTop: height < 700 ? 16 : 64,
+                    },
                   ]}
                 >
                   <Animated.View
@@ -402,19 +414,25 @@ export function OnboardingScreen({
                   >
                     {step === 'welcome' && (
                       <>
-                        <View style={styles.welcomeBubbles}>
-                          <ChatBubble right>
+                        <View
+                          style={[styles.welcomeBubbles, welcomeStyles.bubbles]}
+                        >
+                          <ChatBubble right welcome>
                             Hi, how are you doing? 😍
                           </ChatBubble>
-                          <ChatBubble>
+                          <ChatBubble welcome>
                             Hello dear, I’m going to send you a photo 😘
                           </ChatBubble>
                         </View>
                         <Brand large />
 
-                        <Text style={styles.description}>
-                          Start engaging conversations with your AI girlfriend,
-                          who is always there to talk and listen
+                        <Text
+                          style={[
+                            styles.description,
+                            welcomeStyles.description,
+                          ]}
+                        >
+                          Your AI girlfriend, always here to chat.
                         </Text>
                         <Pressable
                           accessibilityRole="checkbox"
@@ -424,7 +442,7 @@ export function OnboardingScreen({
                           onPress={() =>
                             store.setAdultConfirmed(!draft.adultConfirmed)
                           }
-                          style={styles.ageRow}
+                          style={[styles.ageRow, welcomeStyles.ageRow]}
                         >
                           <View
                             style={[
@@ -436,16 +454,11 @@ export function OnboardingScreen({
                               <Mark kind="check" size={14} />
                             )}
                           </View>
-                          <Text style={styles.ageText}>I am 18 or older</Text>
+                          <Text style={[styles.ageText, welcomeStyles.ageText]}>
+                            I am 18 or older
+                          </Text>
                         </Pressable>
                       </>
-                    )}
-                    {step === 'meet' && (
-                      <View style={styles.storyBubble}>
-                        <ChatBubble>
-                          Hey there, cutie! Want to get to know each other?? 😘
-                        </ChatBubble>
-                      </View>
                     )}
                     {step === 'match' && (
                       <View style={styles.storyBubble}>
@@ -462,9 +475,12 @@ export function OnboardingScreen({
                           style={styles.teaserBorder}
                         >
                           <View style={styles.teaserInner}>
-                            <Portrait
-                              index={1}
-                              softened
+                            <ExpoImage
+                              source={rubyPhoto}
+                              contentFit="cover"
+                              contentPosition="top center"
+                              blurRadius={16}
+                              accessible={false}
                               style={StyleSheet.absoluteFill}
                             />
                             <View style={styles.teaserShade} />
@@ -476,13 +492,7 @@ export function OnboardingScreen({
                       </View>
                     )}
                     {heading && (
-                      <View
-                        style={[
-                          styles.heading,
-                          { marginBottom: 16 },
-                          isIntro && { marginBottom: 0 },
-                        ]}
-                      >
+                      <View style={[styles.heading, { marginBottom: 16 }]}>
                         <Text
                           accessibilityRole="header"
                           style={[
@@ -493,7 +503,6 @@ export function OnboardingScreen({
                               lineHeight: 34,
                               letterSpacing: 0,
                             },
-                            isIntro && { fontSize: 28, lineHeight: 35 },
                           ]}
                         >
                           {heading.title}
@@ -502,18 +511,11 @@ export function OnboardingScreen({
                           style={[
                             styles.description,
                             {
-                              fontSize: 16,
-                              lineHeight: 20,
-                              fontWeight: '600',
-                              color: '#fff',
+                              fontSize: 17,
+                              lineHeight: 24,
+                              fontWeight: '400',
+                              color: '#e4e0e3',
                               marginTop: 16,
-                            },
-                            isIntro && {
-                              color: '#888',
-                              fontSize: 16,
-                              lineHeight: 20,
-                              fontWeight: '600',
-                              marginTop: 28,
                             },
                           ]}
                         >
@@ -667,7 +669,10 @@ export function OnboardingScreen({
                       </View>
                     )}
                     <View
-                      style={[styles.actions, isIntro && { marginTop: 50 }]}
+                      style={[
+                        styles.actions,
+                        step === 'welcome' && welcomeStyles.actions,
+                      ]}
                     >
                       <Pressable
                         accessibilityRole="button"
@@ -706,7 +711,9 @@ export function OnboardingScreen({
                         </Text>
                       </Pressable>
                       {step === 'welcome' && (
-                        <Text style={styles.legalText}>
+                        <Text
+                          style={[styles.legalText, welcomeStyles.legalText]}
+                        >
                           By continuing, you accept our{' '}
                           <Text
                             accessibilityRole="link"

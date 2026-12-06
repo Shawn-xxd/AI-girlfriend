@@ -95,10 +95,10 @@ export const styles = StyleSheet.create({
   },
   formTitle: { fontFamily: 'Arial', fontSize: 27, lineHeight: 30 },
   description: {
-    color: '#bdb9bc',
+    color: '#e4e0e3',
     fontFamily: 'Arial',
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 17,
+    lineHeight: 24,
     textAlign: 'center',
     marginTop: 12,
   },
@@ -129,10 +129,10 @@ export const styles = StyleSheet.create({
     borderColor: '#ffffff55',
   },
   bubbleText: {
-    color: '#e7e2df',
+    color: '#f5f2ef',
     fontFamily: 'Arial',
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 17,
+    lineHeight: 24,
   },
   rightBubbleText: { color: '#e7e2df' },
   storyBubble: { marginBottom: 30, gap: 14, alignItems: 'flex-start' },
@@ -161,7 +161,12 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   checkedBox: { backgroundColor: RED, borderColor: RED },
-  ageText: { color: '#dedbdd', fontFamily: 'Arial', fontSize: 13 },
+  ageText: {
+    color: '#dedbdd',
+    fontFamily: 'Arial',
+    fontSize: 18,
+    lineHeight: 26,
+  },
   actions: { marginTop: 21 },
   primary: {
     width: '100%',
@@ -185,10 +190,10 @@ export const styles = StyleSheet.create({
   disabledButton: { backgroundColor: '#a22a21' },
   pressed: { opacity: 0.76 },
   legalText: {
-    color: '#88838a',
+    color: '#c8c2c7',
     fontFamily: 'Arial',
-    fontSize: 10,
-    lineHeight: 16,
+    fontSize: 14,
+    lineHeight: 20,
     textAlign: 'center',
     marginTop: 14,
   },
@@ -229,14 +234,21 @@ export const styles = StyleSheet.create({
   privacyLinkText: { color: '#c6c1c6', fontFamily: 'Arial', fontSize: 12 },
   profileForm: { gap: 10 },
   fieldLabel: {
-    color: '#d6d0d5',
+    color: '#e4e0e3',
     fontFamily: 'Arial',
-    fontSize: 12,
+    fontSize: 17,
     marginTop: 4,
+
+    lineHeight: 24,
   },
-  optional: { color: '#7f7a82', fontFamily: 'Arial', fontSize: 11 },
+  optional: {
+    color: '#c8c2c7',
+    fontFamily: 'Arial',
+    fontSize: 14,
+    lineHeight: 20,
+  },
   nameInput: {
-    minHeight: 51,
+    minHeight: 56,
     borderRadius: 9,
     borderWidth: 1,
     borderColor: '#6d666d',
@@ -245,10 +257,17 @@ export const styles = StyleSheet.create({
     paddingVertical: 13,
     backgroundColor: '#151416aa',
     fontFamily: 'Arial',
-    fontSize: 16,
+    fontSize: 18,
+
+    lineHeight: 26,
   },
   invalidInput: { borderColor: RED },
-  error: { color: '#ff9b8c', fontFamily: 'Arial', fontSize: 11 },
+  error: {
+    color: '#ff9b8c',
+    fontFamily: 'Arial',
+    fontSize: 14,
+    lineHeight: 20,
+  },
   pronouns: { flexDirection: 'row', gap: 9 },
   pronoun: {
     flex: 1,
@@ -292,7 +311,12 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  choiceText: { color: '#e8e3e7', fontFamily: 'Arial', fontSize: 16 },
+  choiceText: {
+    color: '#e8e3e7',
+    fontFamily: 'Arial',
+    fontSize: 17,
+    lineHeight: 24,
+  },
   chipEmoji: { fontFamily: 'Arial', fontSize: 13 },
   options: { gap: 9 },
   wideChoice: { width: '100%', minHeight: 58, justifyContent: 'center' },
@@ -300,9 +324,11 @@ export const styles = StyleSheet.create({
   optionText: {
     color: '#e7e2e5',
     fontFamily: 'Arial',
-    fontSize: 16,
+    fontSize: 17,
     flex: 1,
     textAlign: 'center',
+
+    lineHeight: 24,
   },
   interestRows: { gap: 6 },
   interestRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
@@ -316,8 +342,8 @@ export const styles = StyleSheet.create({
   },
   interestText: {
     fontFamily: 'Arial',
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 17,
+    lineHeight: 24,
     fontWeight: '400',
     color: '#f1f1f1',
   },
@@ -344,9 +370,9 @@ export const styles = StyleSheet.create({
     color: '#e8e3e7',
     textAlign: 'center',
     fontFamily: 'Arial',
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '400',
-    lineHeight: 21,
+    lineHeight: 24,
   },
   offerTeaser: {
     flexDirection: 'row',
@@ -376,8 +402,8 @@ export const styles = StyleSheet.create({
     color: '#fff',
     textAlign: 'center',
     fontFamily: 'Arial',
-    fontSize: 14,
-    lineHeight: 17,
+    fontSize: 17,
+    lineHeight: 24,
     fontWeight: '800',
     letterSpacing: 0.8,
   },
@@ -407,9 +433,11 @@ export const styles = StyleSheet.create({
   skipText: {
     color: '#d4ced2',
     fontFamily: 'Arial',
-    fontSize: 11,
+    fontSize: 17,
     fontWeight: '700',
     letterSpacing: 0.6,
+
+    lineHeight: 24,
   },
   offerFooter: {
     flexDirection: 'row',
@@ -418,10 +446,12 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   footerLink: {
-    color: '#8e858e',
+    color: '#c8c2c7',
     fontFamily: 'Arial',
-    fontSize: 10,
+    fontSize: 14,
     textDecorationLine: 'underline',
+
+    lineHeight: 20,
   },
   footerTarget: {
     minWidth: 54,
@@ -442,9 +472,11 @@ export const styles = StyleSheet.create({
   splashDescription: {
     color: '#ccc2bd',
     fontFamily: 'Arial',
-    fontSize: 15,
+    fontSize: 17,
     marginTop: 10,
     textAlign: 'center',
+
+    lineHeight: 24,
   },
   loadingLine: {
     height: 3,
@@ -458,8 +490,8 @@ export const styles = StyleSheet.create({
   storageError: {
     color: '#edb0a5',
     fontFamily: 'Arial',
-    fontSize: 10,
-    lineHeight: 15,
+    fontSize: 14,
+    lineHeight: 20,
     textAlign: 'center',
     marginTop: 5,
   },
@@ -489,7 +521,18 @@ export const styles = StyleSheet.create({
   modalBody: {
     color: '#c9c0c8',
     fontFamily: 'Arial',
-    fontSize: 14,
-    lineHeight: 22,
+    fontSize: 17,
+    lineHeight: 24,
   },
+});
+
+// Welcome keeps its approved spacing and copy; the shared scale now covers all onboarding pages.
+export const welcomeStyles = StyleSheet.create({
+  bubbles: { marginBottom: 20 },
+  bubbleText: { fontSize: 17, lineHeight: 24, color: '#f5f2ef' },
+  description: { fontSize: 17, lineHeight: 24, color: '#e4e0e3' },
+  ageRow: { marginTop: 14 },
+  ageText: { fontSize: 18, lineHeight: 26, color: '#f1eef1' },
+  actions: { marginTop: 16 },
+  legalText: { fontSize: 14, lineHeight: 20, color: '#c8c2c7' },
 });
