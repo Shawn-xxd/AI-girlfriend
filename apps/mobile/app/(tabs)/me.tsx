@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { useState } from 'react';
 import { router } from 'expo-router';
 import {
@@ -150,6 +151,13 @@ export default function MeScreen() {
           onPress={edit}
         />
         <Text style={s.section}>OTHER</Text>
+        {Constants.expoConfig?.extra?.appVariant === 'preview' && (
+          <Row
+            icon="info"
+            title="Preview onboarding"
+            onPress={() => router.push('/onboarding-preview')}
+          />
+        )}
         <Row
           icon="chat"
           title="Help & feedback"

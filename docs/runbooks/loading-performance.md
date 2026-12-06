@@ -55,3 +55,9 @@ QueryClient/QueryObserver 覆盖首次并发去重、再次挂载无重复 viewe
 本轮仅 JS、类型和文档修改，无数据库/后端/新原生依赖。发布必须使用上一轮含 expo-image 的 Preview runtime d6aa9265759509d167eacda416910cc103330031，禁止推到旧 b4df runtime。iPhone 需已覆盖安装上一轮包。定向验证包括接收事件立即写入、网络未返回前恢复消息与同 owner 文件指针、锁定/不可用排除、读取 v1、已知拒绝不复活。真实秒开效果仍须在 iPhone 执行“打开照片一次→杀 App→重进相同聊天”验证。
 
 参考：[Android 官方本地优先读取/后台同步](https://developer.android.com/topic/architecture/data-layer/offline-first)、[Expo Image 磁盘缓存](https://docs.expo.dev/versions/latest/sdk/image/)。
+
+### 2026-12-06 startup cover presentation
+
+The React preparation cover uses the existing bundled character photograph, a charcoal gradient and one serif TEMPTA wordmark near the bottom. The progress bar and its animation are removed. No new native module, font download or network image is required. The wordmark uses the platform serif font (Georgia on iOS). Expo SplashScreen hands off after the overlay is laid out and the bundled background finishes loading; an image failure also releases this handoff so startup cannot remain stuck.
+
+Preparation queries, readiness policy and cache warming remain unchanged. Actual failures retain Retry and Continue controls, and a slow request still allows Continue after the existing soft wait. There is no artificial minimum display time. The native static splash asset is unchanged and does not require a new binary.

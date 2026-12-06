@@ -17,6 +17,17 @@ describe('real configured provider smoke (three bounded paid calls)', () => {
   afterAll(async () => {
     let failed = false;
     if (admin) {
+      if (authId) {
+        const progress = await admin
+          .from('companion_user_character_progress')
+          .delete()
+          .eq('user_id', authId);
+        const wallet = await admin
+          .from('companion_wallets')
+          .delete()
+          .eq('user_id', authId);
+        failed = !!progress.error || !!wallet.error || failed;
+      }
       if (authId)
         failed =
           Boolean(

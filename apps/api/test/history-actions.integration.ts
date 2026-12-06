@@ -73,6 +73,15 @@ describe('chat history actions with real anonymous sessions and database', () =>
     let failed = false;
     if (database) {
       for (const id of ids) {
+        const progress = await database.client
+          .from('companion_user_character_progress')
+          .delete()
+          .eq('user_id', id);
+        const wallet = await database.client
+          .from('companion_wallets')
+          .delete()
+          .eq('user_id', id);
+        failed ||= !!progress.error || !!wallet.error;
         const r = await database.client
           .from('companion_users')
           .delete()

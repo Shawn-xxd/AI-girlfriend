@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import type { ServerResponse } from 'node:http';
-import { ConflictException } from '@nestjs/common';
+import { HttpException, ConflictException } from '@nestjs/common';
 import { reply } from '../../../../tests/fixtures/chat';
 import { deliverChatStream } from './chat-stream';
 function fixture() {
@@ -70,4 +70,13 @@ describe('server chat delivery', () => {
       );
     }
   });
+});
+
+it('preserves the insufficient-diamonds status inside SSE without exposing error details', async () => {
+  const { fake, response } = fixture();
+  await deliverChatStream(response, async () => {
+    throw new HttpException('private wallet details', 402);
+  });
+  expect(fake.frames.join('')).toContain('"status":402');
+  expect(fake.frames.join('')).not.toContain('private wallet');
 });

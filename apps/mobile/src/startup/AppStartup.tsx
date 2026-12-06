@@ -8,16 +8,15 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  cancelAnimation,
-  Easing,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGuestSession } from '../auth';
 import { guestSessionManager } from '../auth/client';
 import { useOnboardingStore } from '../onboarding/store';
@@ -31,7 +30,6 @@ import {
 } from '../api/loading-policy';
 import { prefetchCovers } from '../components/cover-prefetch';
 import { STARTUP_SOFT_WAIT_MS, startupPhase } from './policy';
-import wordmark from '../../assets/images/startup-wordmark.png';
 import { CharacterBackdrop } from '../components/CharacterBackdrop';
 
 // Expo recommends holding the native screen at module scope, before routing starts.
@@ -56,7 +54,9 @@ function Preparation({ finish }: { finish: () => void }) {
   const cache = useQueryClient();
   const segments = useSegments();
   const [laidOut, setLaidOut] = useState(false);
-  const [wordmarkReady, setWordmarkReady] = useState(false);
+  const [artworkReady, setArtworkReady] = useState(false);
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
   const [expired, setExpired] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [cover, setCover] = useState<{ key: string; loaded: boolean }>();
@@ -121,10 +121,10 @@ function Preparation({ finish }: { finish: () => void }) {
   };
   const phase = startupPhase(preparation);
   useEffect(() => {
-    if (!laidOut || !wordmarkReady) return;
+    if (!laidOut || !artworkReady) return;
     const frame = requestAnimationFrame(() => {
       if (!hidden.current) {
-        // Hand off the static native screen to the React cover so progress is visible.
+        // Hand off the static native screen to the React cover once its bundled portrait has finished loading.
         SplashScreen.hide();
         hidden.current = true;
       }
@@ -147,7 +147,7 @@ function Preparation({ finish }: { finish: () => void }) {
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [laidOut, wordmarkReady, phase, finish, cache, enabled, owner]);
+  }, [laidOut, artworkReady, phase, finish, cache, enabled, owner]);
   function retry() {
     setExpired(false);
     setAttempt((value) => value + 1);
@@ -162,16 +162,32 @@ function Preparation({ finish }: { finish: () => void }) {
       style={s.cover}
       onLayout={() => setLaidOut(true)}
       accessibilityViewIsModal
+      accessibilityState={{ busy: phase === 'loading' }}
     >
-      <CharacterBackdrop loading />
-      <Image
-        source={wordmark}
-        style={s.mark}
-        accessibilityLabel="Tempta"
-        onLoadEnd={() => setWordmarkReady(true)}
-      />
+      <CharacterBackdrop loading onLoadEnd={() => setArtworkReady(true)} />
+      <View
+        style={[
+          s.brand,
+          {
+            bottom:
+              phase === 'error'
+                ? Math.max(insets.bottom + 190, height * 0.28)
+                : Math.max(insets.bottom + 118, height * 0.18),
+          },
+        ]}
+      >
+        <Text
+          style={[s.mark, { fontSize: Math.min(width * 0.145, 64) }]}
+          accessibilityRole="header"
+          accessibilityLabel="Tempta"
+        >
+          TEMPTA
+        </Text>
+      </View>
       {phase === 'error' ? (
-        <View style={s.feedback}>
+        <View
+          style={[s.feedback, { bottom: Math.max(insets.bottom + 18, 30) }]}
+        >
           <Text style={s.message} accessibilityRole="alert">
             Unable to load. Please try again.
           </Text>
@@ -194,9 +210,10 @@ function Preparation({ finish }: { finish: () => void }) {
         </View>
       ) : (
         <>
-          <StartupLoadingBar />
           {expired && (
-            <View style={[s.feedback, s.slowFeedback]}>
+            <View
+              style={[s.feedback, { bottom: Math.max(insets.bottom + 18, 30) }]}
+            >
               <Pressable
                 onPress={finish}
                 style={s.continueButton}
@@ -212,31 +229,6 @@ function Preparation({ finish }: { finish: () => void }) {
     </View>
   );
 }
-function StartupLoadingBar() {
-  const position = useSharedValue(-56);
-  const reducedMotion = useReducedMotion();
-  useEffect(() => {
-    if (!reducedMotion)
-      position.value = withRepeat(
-        withTiming(160, { duration: 1100, easing: Easing.linear }),
-        -1,
-      );
-    return () => cancelAnimation(position);
-  }, [position, reducedMotion]);
-  const style = useAnimatedStyle(() => ({
-    transform: [{ translateX: reducedMotion ? 52 : position.value }],
-  }));
-  return (
-    <View
-      style={s.progress}
-      accessibilityRole="progressbar"
-      accessibilityLabel="Preparing app"
-      accessibilityState={{ busy: true }}
-    >
-      <Animated.View style={[s.progressFill, style]} />
-    </View>
-  );
-}
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#111112' },
   cover: {
@@ -246,45 +238,41 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 100,
   },
-  mark: { width: 180, height: 56.25 },
-  progress: {
-    position: 'absolute',
-    top: '59%',
-    width: 160,
-    height: 3,
-    borderRadius: 2,
-    overflow: 'hidden',
-    backgroundColor: '#ffffff1a',
-  },
-  progressFill: {
-    width: 56,
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: '#f3321a',
+  brand: { position: 'absolute', left: 24, right: 24, alignItems: 'center' },
+  mark: {
+    fontFamily: Platform.select({
+      ios: 'Georgia',
+      android: 'serif',
+      default: 'Georgia',
+    }),
+    fontWeight: '400',
+    letterSpacing: 5,
+    color: '#f8f6f1',
+    textAlign: 'center',
   },
   feedback: {
     position: 'absolute',
-    top: '59%',
+    left: 24,
+    right: 24,
     alignItems: 'center',
-    gap: 20,
+    gap: 12,
     paddingHorizontal: 24,
   },
-  message: { color: '#b8b6b6', fontSize: 14, textAlign: 'center' },
-  slowFeedback: { marginTop: 18 },
+  message: { color: '#e0dcda', fontSize: 14, textAlign: 'center' },
   retry: {
     minHeight: 44,
     minWidth: 160,
     borderRadius: 24,
-    backgroundColor: '#f3321a',
+    backgroundColor: '#f8f6f1',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
   },
-  retryText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  retryText: { color: '#171719', fontSize: 14, fontWeight: '700' },
   continueButton: {
     minHeight: 44,
     paddingHorizontal: 24,
     justifyContent: 'center',
   },
-  continueText: { color: '#b8b6b6', fontSize: 14 },
+  continueText: { color: '#d3cfcd', fontSize: 14 },
 });

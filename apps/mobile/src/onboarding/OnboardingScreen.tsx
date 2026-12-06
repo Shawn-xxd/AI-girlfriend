@@ -34,7 +34,8 @@ import {
   isValidName,
   type OnboardingStep,
 } from './model';
-import { useOnboardingStore } from './store';
+import { useStore, type StoreApi } from 'zustand';
+import { onboardingStore, type OnboardingState } from './store';
 import { Portrait } from './Portrait';
 
 import { RED, styles } from './styles';
@@ -151,8 +152,12 @@ function ChatBubble({
   );
 }
 
-export function OnboardingScreen() {
-  const store = useOnboardingStore((state) => state);
+export function OnboardingScreen({
+  stateStore = onboardingStore,
+}: {
+  stateStore?: StoreApi<OnboardingState>;
+}) {
+  const store = useStore(stateStore, (state) => state);
   const { step, draft, hydrated } = store;
   const { height } = useWindowDimensions();
   const [imageReady, setImageReady] = useState(false);

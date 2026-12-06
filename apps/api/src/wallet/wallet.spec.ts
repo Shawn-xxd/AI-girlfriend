@@ -41,7 +41,7 @@ it('forwards only the verified actor and accepted unlock payload to one RPC', as
     expectedPrice: 7,
   });
   expect(rpc).toHaveBeenCalledTimes(1);
-  expect(rpc).toHaveBeenCalledWith('companion_unlock_diamond_photo_v1', {
+  expect(rpc).toHaveBeenCalledWith('companion_unlock_paid_photo_v1', {
     p_actor: 'verified-actor',
     p_conversation: 'owned-conversation',
     p_photo: 'photo',

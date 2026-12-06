@@ -444,6 +444,14 @@ export type Database = {
     };
     Views: Record<never, never>;
     Functions: {
+      companion_paid_wallet_snapshot_v1: {
+        Args: { p_actor: string };
+        Returns: unknown;
+      };
+      companion_unlock_paid_photo_v1: Database['public']['Functions']['companion_unlock_diamond_photo_v1'];
+      companion_begin_paid_turn_v1: Database['public']['Functions']['companion_begin_turn_v1'];
+      companion_complete_paid_turn_v1: Database['public']['Functions']['companion_complete_turn_v1'];
+      companion_fail_paid_turn_v1: Database['public']['Functions']['companion_fail_turn_v1'];
       companion_admin_delete_photo_v1: {
         Args: {
           p_actor: string;

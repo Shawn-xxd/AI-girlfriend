@@ -210,3 +210,11 @@ export function createOnboardingStore(storage: OnboardingStorage) {
 
   return store;
 }
+
+/** A fresh first-run walkthrough with no access to persistent profile or Auth storage. */
+export function createOnboardingPreviewStore() {
+  return createOnboardingStore({
+    getItem: async () => null,
+    setItem: async () => undefined,
+  });
+}

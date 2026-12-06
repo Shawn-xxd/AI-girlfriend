@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import {
   useEffect,
   useRef,
@@ -53,7 +52,6 @@ interface Props {
   renderPhoto?: (row: ChatRow) => ReactNode;
   level?: number;
   progress?: CharacterProgress;
-  balance?: number;
   busy?: boolean;
   inputDisabled?: boolean;
   typing?: boolean;
@@ -83,7 +81,6 @@ export function ChatScreen({
   renderPhoto,
   level,
   progress,
-  balance,
   busy = false,
   inputDisabled = false,
   typing = busy,
@@ -171,7 +168,6 @@ export function ChatScreen({
           preview={preview}
           level={level}
           progress={progress}
-          balance={balance}
           onBack={onBack}
           onCharacter={
             onCharacter
@@ -180,12 +176,6 @@ export function ChatScreen({
                   onCharacter();
                 }
               : undefined
-          }
-          onDiamonds={() =>
-            router.push({
-              pathname: '/premium',
-              params: { section: 'diamonds' },
-            })
           }
           onAction={
             onGallery

@@ -1,3 +1,4 @@
+import { economyPolicy } from '@companion/shared';
 import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
@@ -28,7 +29,7 @@ const plans = [
     period: '/ year',
     equivalent: '$4.17 / month',
     badge: 'SAVE 68%',
-    diamonds: '2,400 diamonds / year',
+    diamonds: `${economyPolicy.annualDiamonds.toLocaleString('en-US')} diamonds / year`,
   },
   {
     id: 'monthly',
@@ -37,7 +38,7 @@ const plans = [
     period: '/ month',
     equivalent: null,
     badge: null,
-    diamonds: '200 diamonds / month',
+    diamonds: `${economyPolicy.monthlyDiamonds.toLocaleString('en-US')} diamonds / month`,
   },
 ] as const;
 
@@ -78,7 +79,7 @@ export function PremiumScreen() {
     else router.replace('/(tabs)/me');
   }
   const features = [
-    { icon: 'chat', text: 'Unlimited chat' },
+    { icon: 'chat', text: 'More conversations' },
     { icon: 'person', text: 'All characters' },
     { icon: 'diamond', text: activePlan.diamonds },
     { icon: 'photo', text: 'Private photos · use diamonds' },

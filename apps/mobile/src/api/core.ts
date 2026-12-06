@@ -32,15 +32,17 @@ export function apiErrorForStatus(status: number): MobileApiError {
   return new MobileApiError(
     status === 401 || status === 403
       ? 'unauthorized'
-      : status === 404
-        ? 'not_found'
-        : status === 409
-          ? 'conflict'
-          : status === 422
-            ? 'rejected'
-            : status === 429
-              ? 'limited'
-              : 'unavailable',
+      : status === 402
+        ? 'insufficient_diamonds'
+        : status === 404
+          ? 'not_found'
+          : status === 409
+            ? 'conflict'
+            : status === 422
+              ? 'rejected'
+              : status === 429
+                ? 'limited'
+                : 'unavailable',
   );
 }
 export function apiBaseUrl(

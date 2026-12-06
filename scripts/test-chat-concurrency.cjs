@@ -174,6 +174,81 @@ async function check() {
   console.log(
     'PASS: concurrent requests with different keys unlock the same photo with one debit.',
   );
+  const paidActor = randomUUID(),
+    paidChars = [randomUUID(), randomUUID()];
+  await sql(`INSERT INTO public.companion_users(id) VALUES('${paidActor}');
+    INSERT INTO public.companion_characters(id,name,archetype,bio,published) VALUES('${paidChars[0]}','Paid concurrency A','Test','Fixture',true),('${paidChars[1]}','Paid concurrency B','Test','Fixture',true);`);
+  const paidConvs = [];
+  for (const id of paidChars)
+    paidConvs.push(
+      (
+        await sql(
+          `SELECT public.companion_open_conversation_v1('${paidActor}','${id}');`,
+        )
+      ).stdout.trim(),
+    );
+  const starts = await Promise.all([
+    sql(`SELECT public.companion_paid_wallet_snapshot_v1('${paidActor}');`),
+    sql(`SELECT public.companion_paid_wallet_snapshot_v1('${paidActor}');`),
+  ]);
+  for (const result of starts)
+    assert.equal(JSON.parse(result.stdout.trim()).availableDiamonds, 50);
+  await sql(
+    `SELECT public.companion_reverse_credit_v1((SELECT id FROM public.companion_wallet_transactions WHERE source_key='credit/starter-v1/${paidActor}'),'economy-concurrency/${paidActor}'); SELECT public.companion_credit_wallet_v1('${paidActor}',2,'economy-concurrency/${paidActor}');`,
+  );
+  const claims = await Promise.allSettled(
+    paidConvs.map((id) =>
+      sql(
+        `SELECT public.companion_begin_paid_turn_v1('${paidActor}','${id}','${randomUUID()}','Concurrent paid message');`,
+      ),
+    ),
+  );
+  assert.equal(claims.filter((x) => x.status === 'fulfilled').length, 1);
+  assert.match(
+    claims.find((x) => x.status === 'rejected').reason.stderr,
+    /INSUFFICIENT_DIAMONDS/,
+  );
+  const paidClaim = JSON.parse(
+    claims.find((x) => x.status === 'fulfilled').value.stdout.trim(),
+  );
+  const paidPhoto = randomUUID();
+  await sql(
+    `INSERT INTO public.companion_photos(id,character_id,kind,object_key,review_status,published,diamond_price) VALUES('${paidPhoto}','${paidChars[0]}','diamond','economy/concurrency','approved',true,1);`,
+  );
+  await assert.rejects(
+    sql(
+      `SELECT public.companion_unlock_paid_photo_v1('${paidActor}','${paidConvs[0]}','${paidPhoto}','${randomUUID()}',1);`,
+    ),
+    (e) => /INSUFFICIENT_DIAMONDS/.test(e.stderr),
+  );
+  await Promise.all(
+    [0, 1].map(() =>
+      sql(
+        `SELECT public.companion_complete_paid_turn_v1('${paidActor}','${paidClaim.turnId}','${paidClaim.generationId}','Committed reply','fixture',NULL,NULL,NULL);`,
+      ),
+    ),
+  );
+  assert.equal(
+    JSON.parse(
+      (
+        await sql(
+          `SELECT public.companion_paid_wallet_snapshot_v1('${paidActor}');`,
+        )
+      ).stdout.trim(),
+    ).availableDiamonds,
+    0,
+  );
+  assert.equal(
+    (
+      await sql(
+        `SELECT count(*) FROM public.companion_wallet_transactions WHERE user_id='${paidActor}' AND kind='chat_spend';`,
+      )
+    ).stdout.trim(),
+    '1',
+  );
+  console.log(
+    'PASS: concurrent starter grants, cross-character chat reservations, photo spending and duplicate completions preserve one wallet.',
+  );
   const album = randomUUID();
   await sql(`INSERT INTO public.companion_characters(id,name,archetype,bio,published) VALUES('${album}','Photo concurrency','Test','Fixture',true);
     DO $$ BEGIN FOR i IN 1..9 LOOP PERFORM public.companion_admin_append_photo_v1('${actor}','admin',gen_random_uuid(),'${album}','level','photo-concurrency/'||i); END LOOP; END $$;`);
