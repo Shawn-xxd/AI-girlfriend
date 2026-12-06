@@ -10,10 +10,10 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { DiscoverIcon } from '../../src/discover/Icons';
 import { DiamondButton } from '../../src/components/DiamondButton';
-import { Portrait } from '../../src/onboarding/Portrait';
+import { PremiumBanner } from '../../src/settings/PremiumBanner';
+import { useCharacterCatalog } from '../../src/api/character-catalog';
 import {
   PRONOUN_OPTIONS,
   isValidName,
@@ -30,7 +30,11 @@ import { SettingsSheet } from '../../src/settings/SettingsSheet';
 
 export default function MeScreen() {
   const draft = useOnboardingStore((state) => state.draft);
-  const { userId } = useMobileViewer({ refreshOnMount: false });
+  const { userId, catalogOwner } = useMobileViewer({ refreshOnMount: false });
+  const catalog = useCharacterCatalog(catalogOwner);
+  const featured = catalog.data?.characters.find(
+    (character) => character.coverUrl,
+  );
   const wallet = useWallet(userId);
   const [editing, setEditing] = useState(false),
     [name, setName] = useState(''),
@@ -118,28 +122,7 @@ export default function MeScreen() {
             <Text style={s.muted}>Balance unavailable · Retry</Text>
           </Pressable>
         )}
-        <Pressable
-          onPress={premium}
-          accessibilityRole="button"
-          accessibilityLabel="Explore Tempta Premium"
-          style={({ pressed }) => [s.banner, pressed && s.pressed]}
-        >
-          <Portrait index={2} style={s.bannerPortrait} />
-          <LinearGradient
-            colors={['#16151a00', '#16151ad9', '#16151a']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={StyleSheet.absoluteFill}
-          />
-          <View style={s.bannerCopy}>
-            <Text style={s.gold}>TEMPTA PREMIUM</Text>
-            <Text style={s.bannerTitle}>More to discover.</Text>
-            <View style={s.join}>
-              <Text style={s.joinText}>Explore Premium</Text>
-              <DiscoverIcon name="crown" size={18} color="#291400" />
-            </View>
-          </View>
-        </Pressable>
+        <PremiumBanner coverUrl={featured?.coverUrl} onPress={premium} />
         <Text style={s.section}>PROFILE</Text>
         <Row
           icon="person"
@@ -156,7 +139,6 @@ export default function MeScreen() {
           }
           onPress={edit}
         />
-        <Text style={s.deviceHint}>Profile saved on this device.</Text>
         <Text style={s.section}>OTHER</Text>
         <Row
           icon="chat"
@@ -291,39 +273,6 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  banner: {
-    height: 175,
-    backgroundColor: '#252127',
-    overflow: 'hidden',
-    marginTop: 8,
-  },
-  bannerPortrait: {
-    position: 'absolute',
-    left: 0,
-    top: -10,
-    width: 155,
-    height: 230,
-  },
-  bannerCopy: {
-    marginLeft: 140,
-    padding: 18,
-    gap: 8,
-    flex: 1,
-    justifyContent: 'center',
-  },
-  gold: { color: '#ffc051', fontSize: 12, fontWeight: '800', letterSpacing: 1 },
-  bannerTitle: { fontSize: 21, color: '#fff', fontWeight: '800' },
-  join: {
-    backgroundColor: '#ffab23',
-    paddingVertical: 12,
-    paddingHorizontal: 10,
-    borderRadius: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 5,
-  },
-  joinText: { fontWeight: '800', color: '#291400', fontSize: 14 },
   section: {
     backgroundColor: '#29282d',
     color: '#aaa6ad',
@@ -346,12 +295,6 @@ const s = StyleSheet.create({
   rowTitle: { color: '#fff', fontSize: 17, fontWeight: '600', flex: 1 },
   value: { color: '#aaa5ad', fontSize: 16, maxWidth: '40%' },
   chevron: { fontSize: 28, color: '#99939c' },
-  deviceHint: {
-    color: '#aaa5ad',
-    fontSize: 12,
-    paddingHorizontal: 18,
-    paddingTop: 12,
-  },
   pressed: { opacity: 0.7 },
   balanceRetry: { paddingHorizontal: 18, paddingBottom: 8 },
   muted: { color: '#b6adb4', fontSize: 12 },

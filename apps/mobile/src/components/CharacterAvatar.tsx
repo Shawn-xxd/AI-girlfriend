@@ -44,13 +44,19 @@ export function CharacterAvatar({
         style={
           crop ? { position: 'absolute', ...crop } : StyleSheet.absoluteFill
         }
-        onLoad={({ nativeEvent }) =>
-          setSource({
-            uri,
-            width: nativeEvent.source.width,
-            height: nativeEvent.source.height,
-          })
-        }
+        onLoad={({ nativeEvent }) => {
+          const loaded = nativeEvent.source;
+          if (loaded) {
+            setSource({ uri, width: loaded.width, height: loaded.height });
+          } else {
+            // React Native Web does not attach source dimensions to onLoad.
+            Image.getSize(
+              uri,
+              (width, height) => setSource({ uri, width, height }),
+              () => undefined,
+            );
+          }
+        }}
       />
     </View>
   );

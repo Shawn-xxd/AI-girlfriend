@@ -13,3 +13,9 @@
 验收范围：pnpm check、移动端 iOS 导出和兼容 runtime 的 OTA 发布；真机视觉、键盘、资料保存以及页面导航由更新后的设备验证。不能将页面发布写成真实支付已完成。
 
 2026-11-19 付费页紧凑排版：底部订阅提示、主按钮和 Privacy/Terms/Restore 从滚动容器移至安全区内的独立区域；关闭按钮同样独立固定。图片高度使用可用屏高与字体倍率调整；权益字号、套餐两行布局及段落间距压紧。常规竖屏/字号以一屏展示为目标，小屏和系统大字体保留内容区滚动，不截断权益或缩小字体倍率；主按钮不随内容滚出。仅排版调整，付款仍不可用，价格、权益及一次性赠钻规则保持不变。没有真机视觉验收工具，最终一屏效果需手机确认。
+
+# Me banner visual cleanup (2026-12-06)
+
+The Me membership banner now uses the first available published Discover cover from the same owner-scoped catalog query/cache, replacing the unrelated onboarding artwork. It reuses CharacterAvatar's native image cache and focus-aware cover cropping. Horizontal and bottom gradients blend the portrait into the settings background; the only visible banner copy is PREMIUM and Explore. The banner remains a single accessible navigation button. When no cover is available, the membership entry still works without substituting another visual style.
+
+Remove the profile-storage hint from Me. Profile storage behavior, editing, wallet handling, subscription prices, purchase availability and legal/help actions remain unchanged. No native dependency or backend change is required. Responsive browser checks at 320, 390 and 430 px use an actual published Discover cover and verify cropping/layout, the empty-artwork fallback, membership navigation and opening the profile editor. The shared cropper uses the official Image.getSize fallback when React Native Web omits source dimensions from onLoad; native events retain their existing path. Final iPhone appearance still needs device acceptance.
