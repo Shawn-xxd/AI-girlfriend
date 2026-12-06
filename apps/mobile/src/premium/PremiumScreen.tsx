@@ -79,7 +79,7 @@ export function PremiumScreen() {
     else router.replace('/(tabs)/me');
   }
   const features = [
-    { icon: 'chat', text: `${economyPolicy.chatDiamonds} diamonds / reply` },
+    { icon: 'chat', text: 'More conversations' },
     { icon: 'person', text: 'All characters' },
     { icon: 'diamond', text: activePlan.diamonds },
     { icon: 'photo', text: 'Private photos · use diamonds' },
