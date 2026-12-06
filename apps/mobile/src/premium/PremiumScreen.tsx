@@ -12,9 +12,8 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
+import { CharacterBackdrop } from '../components/CharacterBackdrop';
 import { DiscoverIcon } from '../discover/Icons';
-import { Portrait } from '../onboarding/Portrait';
 import { SettingsSheet } from '../settings/SettingsSheet';
 import { openProductLink, type ProductLink } from '../settings/links';
 import { useMobileViewer, useWallet } from '../api/queries';
@@ -23,43 +22,44 @@ const plans = [
   {
     id: 'yearly',
     name: 'Yearly',
-    price: 'USD 49.99 / year',
-    equivalent: 'USD 4.17 / month',
+    price: '$49.99',
+    period: '/ year',
+    equivalent: '$4.17 / month',
     badge: 'SAVE 68%',
+    diamonds: '2,400 diamonds / year',
+    cadence: '200 delivered monthly',
   },
   {
     id: 'monthly',
     name: 'Monthly',
-    price: 'USD 12.99 / month',
-    equivalent: 'Billed monthly',
+    price: '$12.99',
+    period: '/ month',
+    equivalent: null,
     badge: null,
+    diamonds: '200 diamonds / month',
+    cadence: null,
   },
 ] as const;
-const benefits = [
-  'Unlimited chat',
-  'Access to Private photos',
-  '150 diamonds · One-time gift',
-  'Premium characters',
-  '2× diamond rewards & exclusive deals',
-];
-/** Presentation for approved plans. No purchase or entitlement is simulated. */
+
+/** Approved presentation only; purchases and diamond grants require verified billing. */
 export function PremiumScreen() {
   const { section } = useLocalSearchParams<{ section?: string }>();
   const diamonds = section === 'diamonds';
   const { height, width, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const usableHeight = height - insets.top - insets.bottom;
-  const compact = usableHeight < 680 || width < 360;
-  const heroHeight = Math.max(
-    Math.ceil(100 * Math.max(1, fontScale)),
-    Math.min(220, usableHeight - (compact ? 490 : 540)),
+  const compact = usableHeight < 700 || width < 360;
+  const stacked = fontScale > 1.3;
+  const [footerHeight, setFooterHeight] = useState(122 + insets.bottom);
+  // Keep the face clear; compact screens scroll the content above the fixed action.
+  const photoSpace = Math.max(
+    Math.min(Math.min(width, 500) * 0.62, 280),
+    height - insets.top - footerHeight - (compact ? 306 : 340),
   );
-  // Only the content area can scroll on exceptionally small screens or large fonts.
-  // The action and legal links stay in normal flex layout below it.
-  const benefitStyle = compact ? { fontSize: 14, lineHeight: 18 } : undefined;
   const { userId } = useMobileViewer({ refreshOnMount: false });
   const wallet = useWallet(userId);
-  const [selected, setSelected] = useState<'yearly' | 'monthly'>('monthly');
+  const [selected, setSelected] = useState<'yearly' | 'monthly'>('yearly');
+  const activePlan = plans.find((plan) => plan.id === selected)!;
   const [notice, setNotice] = useState<{
     title: string;
     message: string;
@@ -78,44 +78,38 @@ export function PremiumScreen() {
     if (router.canGoBack()) router.back();
     else router.replace('/(tabs)/me');
   }
+  const features = [
+    { icon: 'chat', text: 'Unlimited chat' },
+    { icon: 'person', text: 'All characters' },
+    { icon: 'diamond', text: activePlan.diamonds, cadence: activePlan.cadence },
+    { icon: 'plus', text: '150 welcome diamonds', once: true },
+    { icon: 'photo', text: 'Private photos · use diamonds' },
+  ] as const;
   return (
-    <SafeAreaView edges={['top', 'bottom', 'left', 'right']} style={s.screen}>
+    <SafeAreaView edges={['left', 'right']} style={s.screen}>
+      <CharacterBackdrop loading height={Math.min(width, 500) * (16 / 9)} />
       <ScrollView
-        showsVerticalScrollIndicator={false}
         style={s.scroller}
-        contentContainerStyle={s.content}
+        contentContainerStyle={[s.content, { paddingTop: insets.top }]}
+        contentInsetAdjustmentBehavior="never"
+        showsVerticalScrollIndicator={false}
       >
-        <View style={[s.hero, { height: heroHeight }]}>
-          <View style={s.portraits}>
-            <Portrait index={0} style={s.portrait} />
-            <Portrait index={2} style={s.portrait} />
-          </View>
-          <LinearGradient
-            colors={['#08080b00', '#08080b40', '#08080b']}
-            locations={[0, 0.35, 1]}
-            style={StyleSheet.absoluteFill}
-          />
-          <View style={[s.heroCopy, heroHeight < 140 && { paddingLeft: 68 }]}>
-            <Text style={s.eyebrow}>
-              TEMPTA {diamonds ? 'DIAMONDS' : 'PREMIUM'}
-            </Text>
-            <Text
-              accessibilityRole="header"
-              style={[s.title, compact && { fontSize: 28, lineHeight: 32 }]}
-            >
-              {diamonds ? 'MORE TO EXPLORE.' : 'WANT MORE?'}
-            </Text>
-          </View>
-        </View>
+        <View pointerEvents="none" style={{ height: photoSpace }} />
         <View style={s.body}>
+          <Text
+            accessibilityRole="header"
+            style={[s.title, compact && s.titleCompact]}
+          >
+            {diamonds ? 'DIAMONDS' : 'PREMIUM'}
+          </Text>
           {diamonds ? (
             <>
               <View style={s.balance}>
-                <DiscoverIcon name="diamond" size={30} color="#ff4928" />
+                <DiscoverIcon name="diamond" size={28} color="#ffb326" />
                 <Text style={s.balanceNumber}>
                   {wallet.data?.availableDiamonds ?? '—'}
                 </Text>
-                <Text style={s.balanceLabel}>diamonds available</Text>
+                <Text style={s.balanceLabel}>diamonds</Text>
               </View>
               {wallet.isError && (
                 <Pressable
@@ -126,47 +120,55 @@ export function PremiumScreen() {
                   <Text style={s.note}>Balance unavailable · Retry</Text>
                 </Pressable>
               )}
-              <Text style={s.description}>
-                Use diamonds to unlock Private photos. Photos you unlock remain
-                yours.
-              </Text>
-              <View style={s.unavailable}>
-                <Text style={s.unavailableTitle}>
-                  Diamond packs coming soon
-                </Text>
-                <Text style={s.note}>
-                  Diamond purchases are not available yet.
-                </Text>
-              </View>
+              <Text style={s.description}>Diamond packs coming soon</Text>
               <Pressable
                 onPress={() => router.setParams({ section: 'premium' })}
                 accessibilityRole="button"
                 style={s.explore}
               >
                 <Text style={s.exploreText}>Explore Premium</Text>
-                <DiscoverIcon name="crown" color="#ffbb38" />
+                <DiscoverIcon name="crown" color="#ffb326" />
               </Pressable>
             </>
           ) : (
             <>
-              <View style={[s.benefits, compact && { gap: 4 }]}>
-                {benefits.map((benefit) => (
-                  <View key={benefit} style={s.benefit}>
-                    <Text
-                      style={[
-                        s.check,
-                        compact && { fontSize: 18, lineHeight: 20 },
-                      ]}
-                    >
-                      ✓
-                    </Text>
-                    <Text style={[s.benefitText, benefitStyle]}>{benefit}</Text>
+              <View
+                style={[s.benefits, compact && s.benefitsCompact]}
+                accessibilityLiveRegion="polite"
+              >
+                {features.map((benefit) => (
+                  <View
+                    key={benefit.icon}
+                    style={[
+                      s.benefit,
+                      (benefit.icon === 'photo' || stacked) && s.benefitFull,
+                    ]}
+                  >
+                    <DiscoverIcon
+                      name={benefit.icon}
+                      size={compact ? 20 : 22}
+                      color="#ffbf3a"
+                    />
+                    <View style={s.benefitCopy}>
+                      <Text
+                        style={[s.benefitText, compact && s.benefitTextCompact]}
+                      >
+                        {benefit.text}
+                        {'once' in benefit && (
+                          <Text style={s.once}> · once</Text>
+                        )}
+                      </Text>
+                      {'cadence' in benefit && (
+                        <View style={s.cadenceSlot}>
+                          {!!benefit.cadence && (
+                            <Text style={s.cadence}>{benefit.cadence}</Text>
+                          )}
+                        </View>
+                      )}
+                    </View>
                   </View>
                 ))}
               </View>
-              <Text style={s.privateHint}>
-                Private photos require diamonds. No gift on renewals.
-              </Text>
               <View
                 accessibilityRole="radiogroup"
                 accessibilityLabel="Membership plan"
@@ -176,28 +178,44 @@ export function PremiumScreen() {
                   <Pressable
                     key={plan.id}
                     accessibilityRole="radio"
+                    accessibilityLabel={`${plan.name}, ${plan.price} ${plan.period}, ${plan.diamonds}${plan.cadence ? ', ' + plan.cadence : ''}`}
                     accessibilityState={{ checked: selected === plan.id }}
+                    aria-checked={selected === plan.id}
                     onPress={() => setSelected(plan.id)}
-                    style={[s.plan, selected === plan.id && s.planSelected]}
+                    style={[
+                      s.plan,
+                      compact && s.planCompact,
+                      selected === plan.id && s.planSelected,
+                    ]}
                   >
-                    <View
-                      style={[s.radio, selected === plan.id && s.radioSelected]}
-                    >
-                      {selected === plan.id && <View style={s.radioDot} />}
-                    </View>
-                    <View style={s.planCopy}>
-                      <View style={s.planTop}>
+                    <View style={s.planIdentity}>
+                      <View style={s.planHeading}>
+                        <View
+                          style={[
+                            s.radio,
+                            selected === plan.id && s.radioSelected,
+                          ]}
+                        >
+                          {selected === plan.id && <View style={s.radioDot} />}
+                        </View>
                         <Text style={s.planName}>{plan.name}</Text>
-                        <Text style={s.price}>{plan.price}</Text>
                       </View>
-                      <View style={s.planBottom}>
+                      {!!plan.badge && (
+                        <View style={[s.badge, s.planBadge]}>
+                          <Text style={s.badgeText}>{plan.badge}</Text>
+                        </View>
+                      )}
+                    </View>
+                    <View style={s.planPrice}>
+                      <View style={s.priceLine}>
+                        <Text style={[s.price, compact && s.priceCompact]}>
+                          {plan.price}
+                        </Text>
+                        <Text style={s.period}>{plan.period}</Text>
+                      </View>
+                      {!!plan.equivalent && (
                         <Text style={s.equivalent}>{plan.equivalent}</Text>
-                        {plan.badge && (
-                          <View style={s.badge}>
-                            <Text style={s.badgeText}>{plan.badge}</Text>
-                          </View>
-                        )}
-                      </View>
+                      )}
                     </View>
                   </Pressable>
                 ))}
@@ -206,26 +224,23 @@ export function PremiumScreen() {
           )}
         </View>
       </ScrollView>
-      <View style={s.purchaseArea}>
+      <View
+        onLayout={({ nativeEvent: { layout } }) =>
+          setFooterHeight(layout.height)
+        }
+        style={[s.purchaseArea, { paddingBottom: Math.max(insets.bottom, 8) }]}
+      >
         {!diamonds && (
           <>
-            <Text style={s.renewal}>
-              Auto-renews. Cancel in Apple subscription settings.
-            </Text>
-            <Text style={s.priceHint}>
-              USD prices. Local price confirmed before purchase.
-            </Text>
-            <Text accessibilityRole="status" style={s.availability}>
-              Purchases are not available yet.
-            </Text>
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ disabled: true }}
               disabled
               style={s.continue}
             >
-              <Text style={s.continueText}>UNAVAILABLE</Text>
+              <Text style={s.continueText}>COMING SOON</Text>
             </Pressable>
+            <Text style={s.renewal}>Auto-renews. Cancel anytime.</Text>
           </>
         )}
         <View style={s.footer}>
@@ -282,169 +297,144 @@ const s = StyleSheet.create({
     width: '100%',
     maxWidth: 500,
     alignSelf: 'center',
-    backgroundColor: '#08080b',
+    backgroundColor: '#141318',
   },
   scroller: { flex: 1 },
   content: { flexGrow: 1, paddingBottom: 8 },
+  body: { paddingHorizontal: 20 },
+  title: {
+    color: '#fff',
+    fontSize: 36,
+    lineHeight: 44,
+    fontWeight: '900',
+    marginBottom: 10,
+  },
+  titleCompact: { fontSize: 32, lineHeight: 38, marginBottom: 8 },
+  benefits: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: 10,
+  },
+  benefitsCompact: { rowGap: 8 },
+  benefit: {
+    width: '48%',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  benefitFull: { width: '100%' },
+  benefitCopy: { flex: 1 },
+  benefitText: {
+    color: '#fff',
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600',
+  },
+  benefitTextCompact: { fontSize: 14, lineHeight: 20 },
+  once: { color: '#c9c1c9', fontSize: 12, fontWeight: '400' },
+  cadenceSlot: { minHeight: 16 },
+  cadence: { color: '#d3c5b4', fontSize: 12, lineHeight: 16 },
+  plans: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: 8,
+    marginTop: 14,
+  },
+  plan: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    padding: 10,
+    minHeight: 58,
+    borderWidth: 1.5,
+    borderColor: '#ffffff33',
+    borderRadius: 14,
+    backgroundColor: '#141318cc',
+  },
+  planCompact: { padding: 10, minHeight: 54 },
+  planIdentity: { flexShrink: 1 },
+  planPrice: { flex: 1, alignItems: 'flex-end' },
+  planSelected: { borderColor: '#ffbf3a', backgroundColor: '#2b251acc' },
+  planHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  planName: { color: '#fff', fontWeight: '800', fontSize: 16, flexShrink: 1 },
+  radio: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1.5,
+    borderColor: '#a8a1aa',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioSelected: { borderColor: '#ffbf3a' },
+  radioDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#ffbf3a',
+  },
+  planBadge: { marginTop: 4, marginLeft: 26, alignSelf: 'flex-start' },
+  badge: {
+    borderRadius: 10,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    backgroundColor: '#ffbf3a',
+  },
+  badgeText: { color: '#301600', fontSize: 10, fontWeight: '900' },
+  priceLine: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    gap: 3,
+    justifyContent: 'flex-end',
+  },
+  price: { color: '#fff', fontSize: 20, lineHeight: 26, fontWeight: '800' },
+  priceCompact: { fontSize: 18, lineHeight: 24 },
+  period: { color: '#fff', fontSize: 12 },
+  equivalent: { color: '#bcb5bf', fontSize: 11, lineHeight: 16, marginTop: 2 },
   purchaseArea: {
     paddingHorizontal: 20,
-    paddingTop: 6,
-    backgroundColor: '#08080b',
-  },
-  hero: { overflow: 'hidden', backgroundColor: '#242027' },
-  portraits: { ...StyleSheet.absoluteFill, flexDirection: 'row' },
-  portrait: { flex: 1, height: '100%' },
-  close: {
-    position: 'absolute',
-    zIndex: 10,
-    top: 8,
-    left: 12,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#09090b55',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroCopy: { marginTop: 'auto', paddingHorizontal: 20, paddingBottom: 6 },
-  eyebrow: {
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 2,
-    color: '#ffce70',
-  },
-  title: {
-    fontSize: 34,
-    lineHeight: 38,
-    color: '#ffad24',
-    fontWeight: '900',
-    marginTop: 4,
-  },
-  body: { paddingHorizontal: 20 },
-  benefits: { gap: 5, paddingTop: 8 },
-  benefit: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  check: { color: '#ff386d', fontSize: 20, lineHeight: 22, fontWeight: '900' },
-  benefitText: {
-    fontSize: 16,
-    lineHeight: 21,
-    fontWeight: '700',
-    color: '#fff',
-    flex: 1,
-  },
-  privateHint: {
-    color: '#aaa4ae',
-    fontSize: 11,
-    lineHeight: 14,
-    marginTop: 8,
-  },
-  plans: { gap: 8, marginTop: 12 },
-  plan: {
-    padding: 10,
-    minHeight: 60,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: '#222125',
-    borderColor: '#555158',
-    borderWidth: 1,
-    borderRadius: 16,
-  },
-  planSelected: { borderColor: '#ff4a20', backgroundColor: '#491a09' },
-  planTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  planName: { color: '#fff', fontWeight: '800', fontSize: 15 },
-  radio: {
-    height: 20,
-    width: 20,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: '#9d959e',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioSelected: { borderColor: '#ff6a3b' },
-  radioDot: {
-    height: 12,
-    width: 12,
-    borderRadius: 6,
-    backgroundColor: '#ff5a22',
-  },
-  planBottom: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    justifyContent: 'space-between',
-    marginTop: 4,
-  },
-  planCopy: { flex: 1 },
-  price: {
-    color: '#fff',
-    fontSize: 13,
-    fontWeight: '600',
-    flexShrink: 1,
-    textAlign: 'right',
-  },
-  equivalent: { color: '#bdb4bd', fontSize: 11, flexShrink: 1 },
-  badge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 10,
-    backgroundColor: '#ff3514',
-  },
-  badgeText: { color: '#fff', fontSize: 10, fontWeight: '900' },
-  renewal: {
-    color: '#ada6ae',
-    fontSize: 11,
-    lineHeight: 14,
-    textAlign: 'center',
-    marginTop: 0,
-  },
-  priceHint: {
-    color: '#8d8791',
-    fontSize: 11,
-    lineHeight: 14,
-    textAlign: 'center',
-    marginTop: 3,
-  },
-  availability: {
-    color: '#d4b9b1',
-    fontSize: 12,
-    lineHeight: 16,
-    textAlign: 'center',
-    marginTop: 4,
+    paddingTop: 8,
+    backgroundColor: '#141318ee',
   },
   continue: {
-    backgroundColor: '#5c2920',
-    borderRadius: 18,
-    minHeight: 48,
+    minHeight: 50,
+    borderRadius: 16,
+    backgroundColor: '#8f6a27',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  continueText: { color: '#e7dac4', fontSize: 18, fontWeight: '900' },
+  renewal: {
+    color: '#bcb4be',
+    fontSize: 11,
+    lineHeight: 14,
+    textAlign: 'center',
     marginTop: 6,
   },
-  continueText: { color: '#c0aaa5', fontSize: 17, fontWeight: '900' },
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginTop: 2,
-  },
+  footer: { flexDirection: 'row', justifyContent: 'space-around' },
   footerButton: {
     minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: 12,
   },
   footerText: {
-    color: '#aaa5ad',
+    color: '#c3bcc6',
     textDecorationLine: 'underline',
-    fontSize: 13,
+    fontSize: 12,
   },
-  description: {
-    color: '#c9c1cb',
-    fontSize: 16,
-    lineHeight: 24,
-    paddingVertical: 16,
+  close: {
+    position: 'absolute',
+    zIndex: 10,
+    left: 12,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#14131866',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   balance: {
     flexDirection: 'row',
@@ -453,22 +443,20 @@ const s = StyleSheet.create({
     paddingVertical: 16,
   },
   balanceNumber: { color: '#fff', fontSize: 32, fontWeight: '800' },
-  balanceLabel: { color: '#b8b0ba', fontSize: 14, flex: 1 },
-  unavailable: {
-    padding: 20,
-    backgroundColor: '#222025',
-    borderRadius: 18,
-    gap: 12,
-    marginTop: 16,
+  balanceLabel: { color: '#b8b0ba', fontSize: 14 },
+  description: {
+    color: '#c9c1cb',
+    fontSize: 16,
+    lineHeight: 24,
+    paddingVertical: 16,
   },
-  unavailableTitle: { color: '#fff', fontSize: 20, fontWeight: '700' },
-  note: { fontSize: 14, color: '#bcb4bf', lineHeight: 20 },
   explore: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 22,
   },
-  exploreText: { color: '#ffbb38', fontSize: 16, fontWeight: '700' },
+  exploreText: { color: '#ffbf3a', fontSize: 16, fontWeight: '700' },
   retry: { minHeight: 44, justifyContent: 'center' },
+  note: { fontSize: 14, color: '#bcb4bf', lineHeight: 20 },
 });
