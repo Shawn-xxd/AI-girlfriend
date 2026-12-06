@@ -1,7 +1,11 @@
-# Preview first-time onboarding
+# First-time user testing
 
-The current product has no email/password registration screen. First-time users complete the welcome, age/terms consent, profile and preference screens, then the app creates a real Supabase anonymous session automatically.
+The current product has no email/password registration screen. First-time users complete welcome, age/terms consent, profile and preferences; the app then creates a real Supabase anonymous account automatically.
 
-In the Preview test app, open **Me → Other → Preview onboarding**. This uses the actual onboarding screen with a fresh Zustand store whose storage is temporary. It does not reset the existing onboarding checkpoint, profile, Supabase session, wallet or chat history, and it cannot award another starter gift. Close the preview at any point with the top-right X; completing the walkthrough returns to the previous page. Opening it again starts fresh. Production hides the menu entry and redirects the preview route to Me.
+In the Preview test app, open **Me → Other → Start as new user** and confirm **Start over**. This replaces the screen-only preview menu entry. It signs out the current session with Supabase `signOut({ scope: 'local' })`, removes the separate guest identity marker, saves a fresh onboarding checkpoint, clears in-memory queries and restarts with Expo `reloadAppAsync`. Completing onboarding creates a genuinely new anonymous identity with its own initial 50 diamonds, empty conversations and fresh progress. No new account is created just by opening the confirmation.
 
-This replays the UI and validation; it does not create a second account or simulate a payment. To test actual new-account provisioning, use a separate test installation/device with a fresh guest identity rather than deleting the existing anonymous session.
+The old guest credentials are discarded and cannot be restored from this app. Existing backend records are not bulk-deleted, wallets are not manually credited or transferred, and cached history remains isolated by owner/environment. The confirmed reset is the only path that clears the identity marker; ordinary lost-session protection remains unchanged. Persisted writes finish before restarting, failures allow an explicit retry, and repeat taps are blocked while resetting.
+
+Both the menu/dialog and reset functions require `appVariant === 'preview'`; production and development variants reject the reset before any side effect. No new native module or separate test binary is required. Physical-device reset/reload acceptance is still distinct from the local and real Auth/API checks.
+
+The isolated screen-only walkthrough still exists at `/onboarding-preview` for internal UI review and remains Preview-only. It does not alter profile/Auth, provision an account or simulate a payment.

@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { discardPreviewGuestCredentials } from '../../mobile/src/auth/preview-reset-core';
 import { createGuestSessionManager } from '../../mobile/src/auth/session-core';
 import {
   createChunkedAuthStorage,
@@ -36,6 +37,7 @@ export function guestFixture(
 ) {
   const values = new Map<string, string>();
   let signups = 0;
+  let currentAuth: ReturnType<typeof createClient>['auth'] | undefined;
   const cleanups: (() => void)[] = [];
   const raw: AuthStorage = {
     getItem: async (k) => values.get(k) ?? null,
@@ -70,6 +72,7 @@ export function guestFixture(
           },
         });
         const auth = client.auth;
+        currentAuth = auth;
         return {
           getSession: () => auth.getSession(),
           refreshSession: () => auth.refreshSession(),
@@ -100,6 +103,15 @@ export function guestFixture(
   return {
     restart,
     getSignups: () => signups,
+    resetForPreview: async () => {
+      if (!currentAuth) throw new Error('Fixture guest session not ready');
+      await discardPreviewGuestCredentials({
+        variant: 'preview',
+        auth: currentAuth,
+        storage,
+        sessionKey: storageKey,
+      });
+    },
     dispose: () => {
       cleanups.forEach((dispose) => dispose());
       values.clear();
