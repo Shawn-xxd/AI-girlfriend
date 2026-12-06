@@ -9,3 +9,7 @@ The old guest credentials are discarded and cannot be restored from this app. Ex
 Both the menu/dialog and reset functions require `appVariant === 'preview'`; production and development variants reject the reset before any side effect. No new native module or separate test binary is required. Physical-device reset/reload acceptance is still distinct from the local and real Auth/API checks.
 
 The isolated screen-only walkthrough still exists at `/onboarding-preview` for internal UI review and remains Preview-only. It does not alter profile/Auth, provision an account or simulate a payment.
+
+## Shorter onboarding (2026-12-06)
+
+Role Play, Safe & Secure Messaging and AI Girls want to meet you are removed. The sequence is splash → welcome/consent → characters → profile → interests → favorites → goals → match → offer. Back navigation follows the same remaining screens. Existing unfinished checkpoints at role-play resume at characters; privacy/meet resume at profile, while missing consent still returns to welcome. Completed accounts stay completed.

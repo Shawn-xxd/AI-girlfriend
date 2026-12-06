@@ -44,10 +44,7 @@ import { RED, styles } from './styles';
 const BACKGROUNDS: Record<OnboardingStep, number> = {
   splash: 0,
   welcome: 0,
-  'role-play': 1,
   characters: 2,
-  privacy: 2,
-  meet: 3,
   profile: 3,
   interests: 4,
   favorites: 4,
@@ -233,7 +230,7 @@ export function OnboardingScreen({
 
   const showBack = ONBOARDING_STEPS.indexOf(step) > 1;
   const isOffer = step === 'offer';
-  const isIntro = ['role-play', 'characters', 'privacy'].includes(step);
+  const isIntro = step === 'characters';
   const isForm = ['profile', 'interests', 'favorites', 'goals'].includes(step);
   const disabled =
     (step === 'welcome' && !draft.adultConfirmed) ||
@@ -248,23 +245,10 @@ export function OnboardingScreen({
   const headings: Partial<
     Record<OnboardingStep, { title: string; description: string }>
   > = {
-    'role-play': {
-      title: 'ROLE PLAY',
-      description: 'You can choose any plot and various roles of girls',
-    },
     characters: {
       title: 'CHARACTERS FOR\nEVERY TASTE! ❤️',
       description:
         'Realize your dreams by connecting with a vast and diverse array of girls!',
-    },
-    privacy: {
-      title: 'SAFE & SECURE\nMESSAGING',
-      description:
-        'You choose what to share.\nGet to know how your information is handled.',
-    },
-    meet: {
-      title: 'AI Girls want to meet\nyou ❤️',
-      description: '',
     },
     profile: {
       title: 'Who are You,\nsweetie? 😍',
@@ -370,7 +354,7 @@ export function OnboardingScreen({
                   },
                 ]}
               >
-                {showBack && ONBOARDING_STEPS.indexOf(step) >= 5 ? (
+                {showBack && !isIntro ? (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Go back"
@@ -455,13 +439,6 @@ export function OnboardingScreen({
                           <Text style={styles.ageText}>I am 18 or older</Text>
                         </Pressable>
                       </>
-                    )}
-                    {step === 'meet' && (
-                      <View style={styles.storyBubble}>
-                        <ChatBubble>
-                          Hey there, cutie! Want to get to know each other?? 😘
-                        </ChatBubble>
-                      </View>
                     )}
                     {step === 'match' && (
                       <View style={styles.storyBubble}>

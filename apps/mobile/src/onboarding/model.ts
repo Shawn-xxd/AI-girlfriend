@@ -1,10 +1,7 @@
 export const ONBOARDING_STEPS = [
   'splash',
   'welcome',
-  'role-play',
   'characters',
-  'privacy',
-  'meet',
   'profile',
   'interests',
   'favorites',
@@ -179,7 +176,15 @@ export function restoreCheckpoint(value: unknown): OnboardingCheckpoint {
     favorites: selectedOptions(source.favorites, FAVORITE_OPTIONS),
     goals: selectedOptions(source.goals, GOAL_OPTIONS),
   };
-  let step = ONBOARDING_STEPS.find((item) => item === state.step) ?? 'welcome';
+  // Resume old checkpoints at the next remaining screen without repeating setup.
+  const restoredStep =
+    state.step === 'role-play'
+      ? 'characters'
+      : state.step === 'privacy' || state.step === 'meet'
+        ? 'profile'
+        : state.step;
+  let step =
+    ONBOARDING_STEPS.find((item) => item === restoredStep) ?? 'welcome';
   const completed =
     version === ONBOARDING_STORAGE_VERSION &&
     state.completed === true &&

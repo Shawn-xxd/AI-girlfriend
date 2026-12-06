@@ -77,7 +77,11 @@ describe('device onboarding flow', () => {
     expect(store.getState().next()).toBe(false);
     store.getState().setAdultConfirmed(true);
     expect(store.getState().next()).toBe(true);
-    expect(store.getState().step).toBe('role-play');
+    expect(store.getState().step).toBe('characters');
+    expect(store.getState().next()).toBe(true);
+    expect(store.getState().step).toBe('profile');
+    expect(store.getState().back()).toBe(true);
+    expect(store.getState().step).toBe('characters');
     expect(store.getState().finish()).toBe(false);
     await store.getState().flush();
   });
@@ -340,4 +344,43 @@ describe('onboarding persistence recovery', () => {
     await store.getState().flush();
     expect(store.getState().storageError).toBeNull();
   });
+});
+
+it.each([
+  ['role-play', 'characters'],
+  ['privacy', 'profile'],
+  ['meet', 'profile'],
+])(
+  'resumes a saved %s screen at %s after its removal',
+  async (oldStep, expected) => {
+    const store = createOnboardingStore(
+      memoryStorage(
+        savedState({
+          step: oldStep,
+          draft: {
+            ...createInitialDraft(),
+            adultConfirmed: true,
+            termsAccepted: true,
+          },
+        }),
+      ),
+    );
+    await store.getState().hydrate();
+    expect(store.getState().step).toBe(expected);
+    expect(store.getState().completed).toBe(false);
+  },
+);
+
+it('still requires consent when restoring a deleted screen', async () => {
+  const store = createOnboardingStore(
+    memoryStorage(
+      savedState({
+        step: 'privacy',
+        draft: { ...createInitialDraft(), name: 'Alex' },
+      }),
+    ),
+  );
+  await store.getState().hydrate();
+  expect(store.getState().step).toBe('welcome');
+  expect(store.getState().next()).toBe(false);
 });
