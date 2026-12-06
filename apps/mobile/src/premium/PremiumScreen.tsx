@@ -29,7 +29,6 @@ const plans = [
     equivalent: '$4.17 / month',
     badge: 'SAVE 68%',
     diamonds: '2,400 diamonds / year',
-    cadence: '200 delivered monthly',
   },
   {
     id: 'monthly',
@@ -39,7 +38,6 @@ const plans = [
     equivalent: null,
     badge: null,
     diamonds: '200 diamonds / month',
-    cadence: null,
   },
 ] as const;
 
@@ -82,7 +80,7 @@ export function PremiumScreen() {
   const features = [
     { icon: 'chat', text: 'Unlimited chat' },
     { icon: 'person', text: 'All characters' },
-    { icon: 'diamond', text: activePlan.diamonds, cadence: activePlan.cadence },
+    { icon: 'diamond', text: activePlan.diamonds },
     { icon: 'photo', text: 'Private photos · use diamonds' },
   ] as const;
   return (
@@ -179,13 +177,6 @@ export function PremiumScreen() {
                       >
                         {benefit.text}
                       </Text>
-                      {'cadence' in benefit && (
-                        <View style={s.cadenceSlot}>
-                          {!!benefit.cadence && (
-                            <Text style={s.cadence}>{benefit.cadence}</Text>
-                          )}
-                        </View>
-                      )}
                     </View>
                   </View>
                 ))}
@@ -199,7 +190,7 @@ export function PremiumScreen() {
                   <Pressable
                     key={plan.id}
                     accessibilityRole="radio"
-                    accessibilityLabel={`${plan.name}, ${plan.price} ${plan.period}, ${plan.diamonds}${plan.cadence ? ', ' + plan.cadence : ''}`}
+                    accessibilityLabel={`${plan.name}, ${plan.price} ${plan.period}, ${plan.diamonds}`}
                     accessibilityState={{ checked: selected === plan.id }}
                     aria-checked={selected === plan.id}
                     onPress={() => setSelected(plan.id)}
@@ -351,8 +342,6 @@ const s = StyleSheet.create({
     fontWeight: '600',
   },
   benefitTextCompact: { fontSize: 14, lineHeight: 20 },
-  cadenceSlot: { minHeight: 16 },
-  cadence: { color: '#d3c5b4', fontSize: 12, lineHeight: 16 },
   plans: {
     flexDirection: 'column',
     alignItems: 'stretch',
