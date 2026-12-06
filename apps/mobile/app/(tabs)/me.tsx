@@ -1,5 +1,7 @@
 import Constants from 'expo-constants';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { startAsNewPreviewUser } from '../../src/auth/preview-reset';
 import { router } from 'expo-router';
 import {
   ActivityIndicator,
@@ -34,6 +36,24 @@ import { openProductLink, type ProductLink } from '../../src/settings/links';
 import { SettingsSheet } from '../../src/settings/SettingsSheet';
 
 export default function MeScreen() {
+  const cache = useQueryClient();
+  const [resetVisible, setResetVisible] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetError, setResetError] = useState('');
+  const resetLock = useRef(false);
+  async function startAsNewUser() {
+    if (resetLock.current) return;
+    resetLock.current = true;
+    setResetBusy(true);
+    setResetError('');
+    try {
+      await startAsNewPreviewUser(cache);
+    } catch {
+      resetLock.current = false;
+      setResetBusy(false);
+      setResetError('Unable to restart. Please try again.');
+    }
+  }
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const frameWidth = Math.min(width, 500);
@@ -154,8 +174,11 @@ export default function MeScreen() {
         {Constants.expoConfig?.extra?.appVariant === 'preview' && (
           <Row
             icon="info"
-            title="Preview onboarding"
-            onPress={() => router.push('/onboarding-preview')}
+            title="Start as new user"
+            onPress={() => {
+              setResetError('');
+              setResetVisible(true);
+            }}
           />
         )}
         <Row
@@ -176,6 +199,37 @@ export default function MeScreen() {
           onPress={() => void link('terms')}
         />
       </ScrollView>
+      {Constants.expoConfig?.extra?.appVariant === 'preview' && (
+        <SettingsSheet
+          title="Start as new user?"
+          visible={resetVisible}
+          busy={resetBusy}
+          onClose={() => setResetVisible(false)}
+        >
+          <Text style={s.notice}>
+            Restart onboarding with a new test account. Your current guest
+            account cannot be restored in this app.
+          </Text>
+          {resetError && (
+            <Text accessibilityRole="alert" style={s.error}>
+              {resetError}
+            </Text>
+          )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Confirm start as new user"
+            disabled={resetBusy}
+            onPress={() => void startAsNewUser()}
+            style={[s.save, resetBusy && s.disabled]}
+          >
+            {resetBusy ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={s.saveText}>Start over</Text>
+            )}
+          </Pressable>
+        </SettingsSheet>
+      )}
       <SettingsSheet
         title="Edit profile"
         visible={editing}

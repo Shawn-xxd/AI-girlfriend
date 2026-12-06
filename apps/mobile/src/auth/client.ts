@@ -1,5 +1,10 @@
 import 'react-native-url-polyfill/auto';
 import { createClient } from '@supabase/supabase-js';
+import Constants from 'expo-constants';
+import {
+  assertPreviewResetAllowed,
+  discardPreviewGuestCredentials,
+} from './preview-reset-core';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import {
@@ -45,6 +50,8 @@ const configuration = () => {
   };
 };
 
+let currentAuth: ReturnType<typeof createClient>['auth'] | undefined;
+
 export const guestSessionManager = createGuestSessionManager(
   () => {
     const config = configuration();
@@ -58,6 +65,7 @@ export const guestSessionManager = createGuestSessionManager(
         debug: false,
       },
     });
+    currentAuth = client.auth;
     return client.auth;
   },
   {
@@ -78,4 +86,16 @@ export const ensureGuestSession = guestSessionManager.ensureSession;
 
 export async function getGuestAccessToken(): Promise<string> {
   return (await ensureGuestSession()).access_token;
+}
+
+export async function discardGuestSessionForPreview() {
+  const variant = Constants.expoConfig?.extra?.appVariant;
+  assertPreviewResetAllowed(variant);
+  if (!currentAuth) throw new Error('Guest session is not ready.');
+  await discardPreviewGuestCredentials({
+    variant,
+    auth: currentAuth,
+    storage,
+    sessionKey: configuration().storageKey,
+  });
 }
