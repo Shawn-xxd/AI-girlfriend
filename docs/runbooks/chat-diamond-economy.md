@@ -21,7 +21,7 @@ Legacy service-only RPCs are retained for compatibility and isolated schema prob
 
 ## Mobile behavior
 
-The chat header omits the remaining balance; Me and Gallery retain their wallet controls. Chat no longer starts a balance query just to render its header. The send control displays the 2-diamond cost. HTTP/SSE 402 opens a funding sheet with diamond and membership entries, preserves the draft, and does not generate a fake reply or retry automatically. Wallet queries are cancelled/refetched after a send so an older balance response cannot overwrite the post-send state. The membership screen switches between 4,000 and 48,000 diamonds without a delivery footnote. Purchasing remains visibly unavailable.
+The chat header omits the remaining balance; Me and Gallery retain their wallet controls. Chat no longer starts a balance query just to render its header. The send control displays an arrow without a diamond cost label. The server still charges 2 diamonds per saved reply. HTTP/SSE 402 opens a funding sheet with diamond and membership entries, preserves the draft, and does not generate a fake reply or retry automatically. Wallet queries are cancelled/refetched after a send so an older balance response cannot overwrite the post-send state. The membership screen switches between 4,000 and 48,000 diamonds without a delivery footnote. Purchasing remains visibly unavailable.
 
 ## Verification and rollout
 

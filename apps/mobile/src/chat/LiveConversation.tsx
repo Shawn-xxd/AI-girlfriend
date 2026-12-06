@@ -399,7 +399,6 @@ function ReadyConversation({ owner, id }: { owner: string; id: string }) {
         }
         level={messages.data?.pages[0]?.progress.level}
         progress={messages.data?.pages[0]?.progress}
-        sendCost={economyPolicy.chatDiamonds}
         renderPhoto={(row) =>
           row.photo ? (
             <PhotoCard owner={owner} conversation={id} photo={row.photo} />

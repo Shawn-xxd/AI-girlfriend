@@ -181,9 +181,6 @@ export const chatStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sendWithCost: { width: 78, flexDirection: 'row', gap: 5 },
-  sendCost: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  sendCostText: { color: '#ffbf3a', fontSize: 12, fontWeight: '700' },
   disabled: { opacity: 0.4 },
   pressed: { opacity: 0.7 },
   state: {
