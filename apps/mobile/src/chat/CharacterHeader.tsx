@@ -32,7 +32,7 @@ export function CharacterHeader({
   preview?: boolean;
   onBack: () => void;
   onCharacter?: () => void;
-  onDiamonds: () => void;
+  onDiamonds?: () => void;
   onAction?: () => void;
   action?: 'gallery' | 'chat';
   previewLevel?: number;
@@ -118,10 +118,12 @@ export function CharacterHeader({
           </View>
         )}
       </View>
-      <DiamondButton
-        onPress={onDiamonds}
-        balance={preview ? undefined : balance}
-      />
+      {onDiamonds && (
+        <DiamondButton
+          onPress={onDiamonds}
+          balance={preview ? undefined : balance}
+        />
+      )}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={

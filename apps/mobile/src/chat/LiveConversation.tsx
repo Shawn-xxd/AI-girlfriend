@@ -24,7 +24,7 @@ import { mobileApi } from '../api/client';
 import { useCharacterCatalog } from '../api/character-catalog';
 import { characterCover, characterAvatarFocus } from '../api/character-cover';
 import { MobileApiError } from '../api/core';
-import { useMobileViewer, useWallet, walletKey } from '../api/queries';
+import { useMobileViewer, walletKey } from '../api/queries';
 import { ChatScreen } from './ChatScreen';
 import { pendingStore } from './pending';
 import type { PendingMessage } from './pending-core';
@@ -84,7 +84,6 @@ export function LiveConversation({ id }: { id: string }) {
 }
 function ReadyConversation({ owner, id }: { owner: string; id: string }) {
   const cache = useQueryClient();
-  const wallet = useWallet(owner);
   const catalog = useCharacterCatalog(owner);
   const active = useRef(true);
   const lock = useRef(false);
@@ -400,7 +399,6 @@ function ReadyConversation({ owner, id }: { owner: string; id: string }) {
         }
         level={messages.data?.pages[0]?.progress.level}
         progress={messages.data?.pages[0]?.progress}
-        balance={wallet.data?.availableDiamonds}
         sendCost={economyPolicy.chatDiamonds}
         renderPhoto={(row) =>
           row.photo ? (
