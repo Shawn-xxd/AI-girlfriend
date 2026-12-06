@@ -32,6 +32,7 @@ import {
 import { prefetchCovers } from '../components/cover-prefetch';
 import { STARTUP_SOFT_WAIT_MS, startupPhase } from './policy';
 import wordmark from '../../assets/images/startup-wordmark.png';
+import { CharacterBackdrop } from '../components/CharacterBackdrop';
 
 // Expo recommends holding the native screen at module scope, before routing starts.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -123,7 +124,7 @@ function Preparation({ finish }: { finish: () => void }) {
     if (!laidOut || !wordmarkReady) return;
     const frame = requestAnimationFrame(() => {
       if (!hidden.current) {
-        // Hand off the static native screen to its matching React cover so progress is visible.
+        // Hand off the static native screen to the React cover so progress is visible.
         SplashScreen.hide();
         hidden.current = true;
       }
@@ -162,6 +163,7 @@ function Preparation({ finish }: { finish: () => void }) {
       onLayout={() => setLaidOut(true)}
       accessibilityViewIsModal
     >
+      <CharacterBackdrop loading />
       <Image
         source={wordmark}
         style={s.mark}

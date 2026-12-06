@@ -8,12 +8,16 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import { DiscoverIcon } from '../../src/discover/Icons';
 import { DiamondButton } from '../../src/components/DiamondButton';
-import { Portrait } from '../../src/onboarding/Portrait';
+import { PremiumBanner } from '../../src/settings/PremiumBanner';
+import { CharacterBackdrop } from '../../src/components/CharacterBackdrop';
 import {
   PRONOUN_OPTIONS,
   isValidName,
@@ -29,6 +33,9 @@ import { openProductLink, type ProductLink } from '../../src/settings/links';
 import { SettingsSheet } from '../../src/settings/SettingsSheet';
 
 export default function MeScreen() {
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const frameWidth = Math.min(width, 500);
   const draft = useOnboardingStore((state) => state.draft);
   const { userId } = useMobileViewer({ refreshOnMount: false });
   const wallet = useWallet(userId);
@@ -82,11 +89,14 @@ export default function MeScreen() {
   }
   const premium = () => router.push('/premium');
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={s.screen}>
+    <SafeAreaView edges={['left', 'right']} style={s.screen}>
       <ScrollView
-        contentContainerStyle={s.content}
+        style={s.scroll}
+        contentContainerStyle={[s.content, { paddingTop: insets.top }]}
+        contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
       >
+        <CharacterBackdrop height={frameWidth * (16 / 9)} />
         <View style={s.header}>
           <Text accessibilityRole="header" style={s.heading}>
             SETTINGS
@@ -118,28 +128,11 @@ export default function MeScreen() {
             <Text style={s.muted}>Balance unavailable · Retry</Text>
           </Pressable>
         )}
-        <Pressable
-          onPress={premium}
-          accessibilityRole="button"
-          accessibilityLabel="Explore Tempta Premium"
-          style={({ pressed }) => [s.banner, pressed && s.pressed]}
-        >
-          <Portrait index={2} style={s.bannerPortrait} />
-          <LinearGradient
-            colors={['#16151a00', '#16151ad9', '#16151a']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={StyleSheet.absoluteFill}
-          />
-          <View style={s.bannerCopy}>
-            <Text style={s.gold}>TEMPTA PREMIUM</Text>
-            <Text style={s.bannerTitle}>More to discover.</Text>
-            <View style={s.join}>
-              <Text style={s.joinText}>Explore Premium</Text>
-              <DiscoverIcon name="crown" size={18} color="#291400" />
-            </View>
-          </View>
-        </Pressable>
+        <View
+          pointerEvents="none"
+          style={{ height: Math.min(280, frameWidth * 0.72) }}
+        />
+        <PremiumBanner onPress={premium} />
         <Text style={s.section}>PROFILE</Text>
         <Row
           icon="person"
@@ -156,7 +149,6 @@ export default function MeScreen() {
           }
           onPress={edit}
         />
-        <Text style={s.deviceHint}>Profile saved on this device.</Text>
         <Text style={s.section}>OTHER</Text>
         <Row
           icon="chat"
@@ -280,8 +272,15 @@ const s = StyleSheet.create({
     maxWidth: 500,
     alignSelf: 'center',
   },
-  content: { paddingBottom: 28 },
-  header: { flexDirection: 'row', alignItems: 'center', padding: 18, gap: 8 },
+  scroll: { flex: 1 },
+  content: { paddingBottom: 24 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    gap: 8,
+  },
   heading: { flex: 1, fontSize: 25, fontWeight: '900', color: '#fff' },
   crown: {
     height: 44,
@@ -291,67 +290,28 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  banner: {
-    height: 175,
-    backgroundColor: '#252127',
-    overflow: 'hidden',
-    marginTop: 8,
-  },
-  bannerPortrait: {
-    position: 'absolute',
-    left: 0,
-    top: -10,
-    width: 155,
-    height: 230,
-  },
-  bannerCopy: {
-    marginLeft: 140,
-    padding: 18,
-    gap: 8,
-    flex: 1,
-    justifyContent: 'center',
-  },
-  gold: { color: '#ffc051', fontSize: 12, fontWeight: '800', letterSpacing: 1 },
-  bannerTitle: { fontSize: 21, color: '#fff', fontWeight: '800' },
-  join: {
-    backgroundColor: '#ffab23',
-    paddingVertical: 12,
-    paddingHorizontal: 10,
-    borderRadius: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 5,
-  },
-  joinText: { fontWeight: '800', color: '#291400', fontSize: 14 },
   section: {
-    backgroundColor: '#29282d',
-    color: '#aaa6ad',
+    color: '#c5c0c8',
     paddingHorizontal: 18,
-    paddingVertical: 10,
+    paddingTop: 16,
+    paddingBottom: 4,
     fontWeight: '700',
     fontSize: 13,
     letterSpacing: 1,
-    marginTop: 20,
+    marginTop: 4,
   },
   row: {
-    minHeight: 78,
+    minHeight: 60,
     marginHorizontal: 18,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#343137',
+    borderBottomColor: '#ffffff26',
   },
   rowTitle: { color: '#fff', fontSize: 17, fontWeight: '600', flex: 1 },
   value: { color: '#aaa5ad', fontSize: 16, maxWidth: '40%' },
   chevron: { fontSize: 28, color: '#99939c' },
-  deviceHint: {
-    color: '#aaa5ad',
-    fontSize: 12,
-    paddingHorizontal: 18,
-    paddingTop: 12,
-  },
   pressed: { opacity: 0.7 },
   balanceRetry: { paddingHorizontal: 18, paddingBottom: 8 },
   muted: { color: '#b6adb4', fontSize: 12 },
