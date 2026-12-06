@@ -23,6 +23,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Image as ExpoImage } from 'expo-image';
+import welcomePhoto from '../../assets/images/onboarding-welcome.webp';
 import Svg, { Path } from 'react-native-svg';
 import {
   FAVORITE_OPTIONS,
@@ -85,11 +87,7 @@ function Mark({
 }
 
 function Brand({ large = false }: { large?: boolean }) {
-  return (
-    <Text style={[styles.brand, large && styles.largeBrand]}>
-      FLIRT<Text style={styles.red}>LY</Text>
-    </Text>
-  );
+  return <Text style={[styles.brand, large && styles.largeBrand]}>TEMPTA</Text>;
 }
 
 function Choice({
@@ -298,11 +296,29 @@ export function OnboardingScreen({
   return (
     <View style={styles.canvas}>
       <View style={[styles.phone, { maxWidth: 393 }]}>
-        <Portrait
-          index={BACKGROUNDS[step]}
-          style={StyleSheet.absoluteFill}
-          onReady={() => setImageReady(true)}
-        />
+        {step === 'splash' || step === 'welcome' ? (
+          <ExpoImage
+            source={welcomePhoto}
+            contentFit="cover"
+            contentPosition="center"
+            cachePolicy="memory-disk"
+            onLoadEnd={() => setImageReady(true)}
+            accessible={false}
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              top: -height * 0.12,
+              height: height * 1.12,
+            }}
+          />
+        ) : (
+          <Portrait
+            index={BACKGROUNDS[step]}
+            style={StyleSheet.absoluteFill}
+            onReady={() => setImageReady(true)}
+          />
+        )}
         <LinearGradient
           pointerEvents="none"
           colors={[
