@@ -8,12 +8,16 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import { DiscoverIcon } from '../../src/discover/Icons';
 import { DiamondButton } from '../../src/components/DiamondButton';
 import { PremiumBanner } from '../../src/settings/PremiumBanner';
-import { useCharacterCatalog } from '../../src/api/character-catalog';
+import { CharacterBackdrop } from '../../src/components/CharacterBackdrop';
 import {
   PRONOUN_OPTIONS,
   isValidName,
@@ -29,12 +33,11 @@ import { openProductLink, type ProductLink } from '../../src/settings/links';
 import { SettingsSheet } from '../../src/settings/SettingsSheet';
 
 export default function MeScreen() {
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const frameWidth = Math.min(width, 500);
   const draft = useOnboardingStore((state) => state.draft);
-  const { userId, catalogOwner } = useMobileViewer({ refreshOnMount: false });
-  const catalog = useCharacterCatalog(catalogOwner);
-  const featured = catalog.data?.characters.find(
-    (character) => character.coverUrl,
-  );
+  const { userId } = useMobileViewer({ refreshOnMount: false });
   const wallet = useWallet(userId);
   const [editing, setEditing] = useState(false),
     [name, setName] = useState(''),
@@ -86,11 +89,14 @@ export default function MeScreen() {
   }
   const premium = () => router.push('/premium');
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={s.screen}>
+    <SafeAreaView edges={['left', 'right']} style={s.screen}>
       <ScrollView
-        contentContainerStyle={s.content}
+        style={s.scroll}
+        contentContainerStyle={[s.content, { paddingTop: insets.top }]}
+        contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
       >
+        <CharacterBackdrop height={frameWidth * (16 / 9)} />
         <View style={s.header}>
           <Text accessibilityRole="header" style={s.heading}>
             SETTINGS
@@ -122,7 +128,11 @@ export default function MeScreen() {
             <Text style={s.muted}>Balance unavailable · Retry</Text>
           </Pressable>
         )}
-        <PremiumBanner coverUrl={featured?.coverUrl} onPress={premium} />
+        <View
+          pointerEvents="none"
+          style={{ height: Math.min(280, frameWidth * 0.72) }}
+        />
+        <PremiumBanner onPress={premium} />
         <Text style={s.section}>PROFILE</Text>
         <Row
           icon="person"
@@ -262,8 +272,15 @@ const s = StyleSheet.create({
     maxWidth: 500,
     alignSelf: 'center',
   },
-  content: { paddingBottom: 28 },
-  header: { flexDirection: 'row', alignItems: 'center', padding: 18, gap: 8 },
+  scroll: { flex: 1 },
+  content: { paddingBottom: 24 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    gap: 8,
+  },
   heading: { flex: 1, fontSize: 25, fontWeight: '900', color: '#fff' },
   crown: {
     height: 44,
@@ -274,23 +291,23 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   section: {
-    backgroundColor: '#29282d',
-    color: '#aaa6ad',
+    color: '#c5c0c8',
     paddingHorizontal: 18,
-    paddingVertical: 10,
+    paddingTop: 16,
+    paddingBottom: 4,
     fontWeight: '700',
     fontSize: 13,
     letterSpacing: 1,
-    marginTop: 20,
+    marginTop: 4,
   },
   row: {
-    minHeight: 78,
+    minHeight: 60,
     marginHorizontal: 18,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#343137',
+    borderBottomColor: '#ffffff26',
   },
   rowTitle: { color: '#fff', fontSize: 17, fontWeight: '600', flex: 1 },
   value: { color: '#aaa5ad', fontSize: 16, maxWidth: '40%' },
