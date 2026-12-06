@@ -12,7 +12,9 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
-import { CharacterBackdrop } from '../components/CharacterBackdrop';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import background from '../../assets/images/me-background.webp';
 import { DiscoverIcon } from '../discover/Icons';
 import { SettingsSheet } from '../settings/SettingsSheet';
 import { openProductLink, type ProductLink } from '../settings/links';
@@ -45,11 +47,10 @@ const plans = [
 export function PremiumScreen() {
   const { section } = useLocalSearchParams<{ section?: string }>();
   const diamonds = section === 'diamonds';
-  const { height, width, fontScale } = useWindowDimensions();
+  const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const usableHeight = height - insets.top - insets.bottom;
   const compact = usableHeight < 700 || width < 360;
-  const stacked = fontScale > 1.3;
   const [footerHeight, setFooterHeight] = useState(122 + insets.bottom);
   // Keep the face clear; compact screens scroll the content above the fixed action.
   const photoSpace = Math.max(
@@ -82,19 +83,48 @@ export function PremiumScreen() {
     { icon: 'chat', text: 'Unlimited chat' },
     { icon: 'person', text: 'All characters' },
     { icon: 'diamond', text: activePlan.diamonds, cadence: activePlan.cadence },
-    { icon: 'plus', text: '150 welcome diamonds', once: true },
     { icon: 'photo', text: 'Private photos · use diamonds' },
   ] as const;
   return (
     <SafeAreaView edges={['left', 'right']} style={s.screen}>
-      <CharacterBackdrop loading height={Math.min(width, 500) * (16 / 9)} />
       <ScrollView
         style={s.scroller}
-        contentContainerStyle={[s.content, { paddingTop: insets.top }]}
+        contentContainerStyle={s.content}
         contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
       >
-        <View pointerEvents="none" style={{ height: photoSpace }} />
+        <View
+          pointerEvents="none"
+          aria-hidden
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={[s.hero, { height: insets.top + photoSpace }]}
+        >
+          <Image
+            source={background}
+            contentFit="cover"
+            contentPosition="top center"
+            cachePolicy="memory-disk"
+            style={[
+              s.portrait,
+              {
+                height: Math.min(width, 500) * (16 / 9),
+                top: -Math.min(width, 500) * 0.18,
+              },
+            ]}
+          />
+          <LinearGradient
+            colors={[
+              '#000000b3',
+              '#000000b3',
+              '#00000000',
+              '#00000000',
+              '#000',
+            ]}
+            locations={[0, 0.08, 0.24, 0.64, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+        </View>
         <View style={s.body}>
           <Text
             accessibilityRole="header"
@@ -137,13 +167,7 @@ export function PremiumScreen() {
                 accessibilityLiveRegion="polite"
               >
                 {features.map((benefit) => (
-                  <View
-                    key={benefit.icon}
-                    style={[
-                      s.benefit,
-                      (benefit.icon === 'photo' || stacked) && s.benefitFull,
-                    ]}
-                  >
+                  <View key={benefit.icon} style={s.benefit}>
                     <DiscoverIcon
                       name={benefit.icon}
                       size={compact ? 20 : 22}
@@ -154,9 +178,6 @@ export function PremiumScreen() {
                         style={[s.benefitText, compact && s.benefitTextCompact]}
                       >
                         {benefit.text}
-                        {'once' in benefit && (
-                          <Text style={s.once}> · once</Text>
-                        )}
                       </Text>
                       {'cadence' in benefit && (
                         <View style={s.cadenceSlot}>
@@ -297,11 +318,13 @@ const s = StyleSheet.create({
     width: '100%',
     maxWidth: 500,
     alignSelf: 'center',
-    backgroundColor: '#141318',
+    backgroundColor: '#000',
   },
   scroller: { flex: 1 },
   content: { flexGrow: 1, paddingBottom: 8 },
-  body: { paddingHorizontal: 20 },
+  hero: { overflow: 'hidden', backgroundColor: '#000' },
+  portrait: { position: 'absolute', left: 0, right: 0 },
+  body: { paddingHorizontal: 20, backgroundColor: '#000' },
   title: {
     color: '#fff',
     fontSize: 36,
@@ -311,19 +334,15 @@ const s = StyleSheet.create({
   },
   titleCompact: { fontSize: 32, lineHeight: 38, marginBottom: 8 },
   benefits: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: 10,
+    gap: 8,
   },
-  benefitsCompact: { rowGap: 8 },
+  benefitsCompact: { gap: 6 },
   benefit: {
-    width: '48%',
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 8,
   },
-  benefitFull: { width: '100%' },
   benefitCopy: { flex: 1 },
   benefitText: {
     color: '#fff',
@@ -332,7 +351,6 @@ const s = StyleSheet.create({
     fontWeight: '600',
   },
   benefitTextCompact: { fontSize: 14, lineHeight: 20 },
-  once: { color: '#c9c1c9', fontSize: 12, fontWeight: '400' },
   cadenceSlot: { minHeight: 16 },
   cadence: { color: '#d3c5b4', fontSize: 12, lineHeight: 16 },
   plans: {
@@ -397,7 +415,7 @@ const s = StyleSheet.create({
   purchaseArea: {
     paddingHorizontal: 20,
     paddingTop: 8,
-    backgroundColor: '#141318ee',
+    backgroundColor: '#000',
   },
   continue: {
     minHeight: 50,
