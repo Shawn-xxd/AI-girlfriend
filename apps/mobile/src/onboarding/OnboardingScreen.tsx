@@ -25,6 +25,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image as ExpoImage } from 'expo-image';
 import welcomePhoto from '../../assets/images/onboarding-welcome.webp';
+import avaPhoto from '../../assets/images/onboarding-ava.webp';
+import meiPhoto from '../../assets/images/onboarding-mei.webp';
+import islaPhoto from '../../assets/images/onboarding-isla.webp';
+import rubyPhoto from '../../assets/images/onboarding-ruby.webp';
+import sofiaPhoto from '../../assets/images/onboarding-sofia.webp';
 import Svg, { Path } from 'react-native-svg';
 import {
   FAVORITE_OPTIONS,
@@ -38,18 +43,17 @@ import {
 } from './model';
 import { useStore, type StoreApi } from 'zustand';
 import { onboardingStore, type OnboardingState } from './store';
-import { Portrait } from './Portrait';
 
 import { RED, styles, welcomeStyles } from './styles';
 const BACKGROUNDS: Record<OnboardingStep, number> = {
-  splash: 0,
-  welcome: 0,
-  profile: 3,
-  interests: 4,
-  favorites: 4,
-  goals: 1,
-  match: 5,
-  offer: 2,
+  splash: welcomePhoto,
+  welcome: welcomePhoto,
+  profile: meiPhoto,
+  interests: avaPhoto,
+  favorites: sofiaPhoto,
+  goals: islaPhoto,
+  match: rubyPhoto,
+  offer: sofiaPhoto,
 };
 
 function Mark({
@@ -298,10 +302,14 @@ export function OnboardingScreen({
             }}
           />
         ) : (
-          <Portrait
-            index={BACKGROUNDS[step]}
+          <ExpoImage
+            source={BACKGROUNDS[step]}
+            contentFit="cover"
+            contentPosition="top center"
+            cachePolicy="memory-disk"
+            onLoadEnd={() => setImageReady(true)}
+            accessible={false}
             style={StyleSheet.absoluteFill}
-            onReady={() => setImageReady(true)}
           />
         )}
         <LinearGradient
@@ -467,9 +475,12 @@ export function OnboardingScreen({
                           style={styles.teaserBorder}
                         >
                           <View style={styles.teaserInner}>
-                            <Portrait
-                              index={1}
-                              softened
+                            <ExpoImage
+                              source={rubyPhoto}
+                              contentFit="cover"
+                              contentPosition="top center"
+                              blurRadius={16}
+                              accessible={false}
                               style={StyleSheet.absoluteFill}
                             />
                             <View style={styles.teaserShade} />
