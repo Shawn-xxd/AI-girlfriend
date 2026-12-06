@@ -27,6 +27,17 @@ describe('real memory generation and recall', () => {
     fixture?.dispose();
     let failed = false;
     if (admin) {
+      if (identities.length) {
+        const progress = await admin
+          .from('companion_user_character_progress')
+          .delete()
+          .in('user_id', identities);
+        const wallets = await admin
+          .from('companion_wallets')
+          .delete()
+          .in('user_id', identities);
+        failed = !!progress.error || !!wallets.error || failed;
+      }
       if (identities.length)
         failed =
           !!(await admin.from('companion_users').delete().in('id', identities))

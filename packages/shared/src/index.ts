@@ -1,3 +1,4 @@
+export { economyPolicy } from './economy';
 import { z } from 'zod';
 export const healthResponseSchema = z.object({ status: z.literal('ok') });
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
@@ -105,6 +106,7 @@ export const chatStreamEventSchema = z.discriminatedUnion('type', [
       status: z.union([
         z.literal(400),
         z.literal(401),
+        z.literal(402),
         z.literal(404),
         z.literal(409),
         z.literal(422),

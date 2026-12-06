@@ -133,11 +133,27 @@ describe('real development Supabase wallet and permanent Diamond Photos (no paym
     await app?.close();
     if (errors.length) throw new Error(errors.join('; '));
   });
-  it('requires JWT and starts with a verified zero; locked originals are inaccessible', async () => {
+  it('requires JWT, issues the starter grant once, and keeps locked originals inaccessible', async () => {
     await request(app!.getHttpServer()).get('/v1/wallet').expect(401);
     expect(
       walletSchema.parse((await get('/v1/wallet').expect(200)).body),
-    ).toEqual({ availableDiamonds: 0, pendingRecovery: 0 });
+    ).toEqual({ availableDiamonds: 50, pendingRecovery: 0 });
+    // Remove only this temporary identity's gift so the existing zero-balance/refund probes remain meaningful.
+    const starter = await admin!
+      .from('companion_wallet_transactions')
+      .select('id')
+      .eq('source_key', `credit/starter-v1/${sessions[0]!.id}`)
+      .single();
+    if (starter.error || !starter.data)
+      throw new Error('Starter fixture missing');
+    const reversed = await admin!.rpc('companion_reverse_credit_v1', {
+      p_credit: starter.data.id,
+      p_reference: `starter-fixture/${character}`,
+    });
+    if (reversed.error) throw new Error('Starter fixture reset failed');
+    expect((await get('/v1/wallet').expect(200)).body.availableDiamonds).toBe(
+      0,
+    );
     await post(
       `/v1/conversations/${conversation}/photos/${photos[0]}/access`,
     ).expect(404);

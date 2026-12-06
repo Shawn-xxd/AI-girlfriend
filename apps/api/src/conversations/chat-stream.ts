@@ -41,6 +41,7 @@ export async function deliverChatStream(
     const safe =
       status === 400 ||
       status === 401 ||
+      status === 402 ||
       status === 404 ||
       status === 409 ||
       status === 422 ||

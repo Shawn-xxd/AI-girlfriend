@@ -45,6 +45,7 @@ interface Props {
   text: string;
   onText: (text: string) => void;
   onSend: () => void;
+  sendCost?: number;
   onBack: () => void;
   onGallery?: () => void;
   onCharacter?: () => void;
@@ -75,6 +76,7 @@ export function ChatScreen({
   text,
   onText,
   onSend,
+  sendCost,
   onBack,
   onGallery,
   onCharacter,
@@ -428,7 +430,11 @@ export function ChatScreen({
               />
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Send message"
+                accessibilityLabel={
+                  sendCost
+                    ? `Send message, ${sendCost} diamonds`
+                    : 'Send message'
+                }
                 disabled={
                   busy ||
                   loading ||
@@ -443,6 +449,7 @@ export function ChatScreen({
                 }}
                 style={({ pressed }) => [
                   s.send,
+                  !!sendCost && s.sendWithCost,
                   (busy ||
                     !text.trim() ||
                     loading ||
@@ -452,6 +459,12 @@ export function ChatScreen({
                   pressed && s.pressed,
                 ]}
               >
+                {!!sendCost && (
+                  <View style={s.sendCost}>
+                    <DiscoverIcon name="diamond" size={14} color="#ffbf3a" />
+                    <Text style={s.sendCostText}>{sendCost}</Text>
+                  </View>
+                )}
                 <DiscoverIcon
                   name="send"
                   size={29}

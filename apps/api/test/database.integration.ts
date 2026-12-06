@@ -63,6 +63,15 @@ describe('NestJS and real development Supabase', () => {
     let cleanupFailed = false;
     if (admin) {
       if (authIds.length) {
+        const progress = await admin
+          .from('companion_user_character_progress')
+          .delete()
+          .in('user_id', authIds);
+        const wallets = await admin
+          .from('companion_wallets')
+          .delete()
+          .in('user_id', authIds);
+        cleanupFailed ||= !!progress.error || !!wallets.error;
         const result = await admin
           .from('companion_users')
           .delete()

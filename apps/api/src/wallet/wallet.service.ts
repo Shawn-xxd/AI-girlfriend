@@ -35,7 +35,7 @@ export class WalletService {
   async snapshot(actor: string) {
     return walletResult(
       walletSchema,
-      await this.database.client.rpc('companion_wallet_snapshot_v1', {
+      await this.database.client.rpc('companion_paid_wallet_snapshot_v1', {
         p_actor: actor,
       }),
     );
@@ -48,7 +48,7 @@ export class WalletService {
   ) {
     return walletResult(
       photoUnlockResponseSchema,
-      await this.database.client.rpc('companion_unlock_diamond_photo_v1', {
+      await this.database.client.rpc('companion_unlock_paid_photo_v1', {
         p_actor: actor,
         p_conversation: conversation,
         p_photo: photo,

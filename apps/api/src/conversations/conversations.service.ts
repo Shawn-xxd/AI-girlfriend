@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
   Inject,
   Injectable,
   Logger,
@@ -38,6 +39,8 @@ function checked<T>(schema: z.ZodType<T>, value: unknown): T {
 }
 function databaseError(error: { code: string } | null) {
   if (!error) return;
+  if (error.code === 'PT402')
+    throw new HttpException('Not enough diamonds', 402);
   if (error.code === 'P0002')
     throw new NotFoundException('Conversation or character unavailable');
   if (error.code === 'PT409')
@@ -265,12 +268,15 @@ export class ConversationsService {
       return reply;
     }
     this.ai.assertConfigured();
-    const started = await this.database.client.rpc('companion_begin_turn_v1', {
-      p_actor: actor,
-      p_conversation: id,
-      p_key: request.requestKey,
-      p_content: request.text,
-    });
+    const started = await this.database.client.rpc(
+      'companion_begin_paid_turn_v1',
+      {
+        p_actor: actor,
+        p_conversation: id,
+        p_key: request.requestKey,
+        p_content: request.text,
+      },
+    );
     databaseError(started.error);
     const claim = checked(claimSchema, started.data);
     if (claim.state === 'completed') {
@@ -332,7 +338,7 @@ export class ConversationsService {
       );
       options?.onStatus?.('saving');
       const saved = await this.database.client.rpc(
-        'companion_complete_turn_v1',
+        'companion_complete_paid_turn_v1',
         {
           p_actor: actor,
           p_turn: claim.turnId,
@@ -360,7 +366,7 @@ export class ConversationsService {
           : generated;
       try {
         const failed = await this.database.client.rpc(
-          'companion_fail_turn_v1',
+          'companion_fail_paid_turn_v1',
           {
             p_actor: actor,
             p_turn: claim.turnId,
@@ -382,6 +388,7 @@ export class ConversationsService {
           'Message could not be processed within content boundaries',
         );
       if (
+        (error instanceof HttpException && error.getStatus() === 402) ||
         error instanceof ConflictException ||
         error instanceof NotFoundException
       )

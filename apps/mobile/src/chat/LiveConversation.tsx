@@ -13,12 +13,18 @@ import {
   type InfiniteData,
 } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
-import type { ChatStatus, TimelineEntry } from '@companion/shared';
+import {
+  economyPolicy,
+  type ChatStatus,
+  type TimelineEntry,
+} from '@companion/shared';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { SettingsSheet } from '../settings/SettingsSheet';
 import { mobileApi } from '../api/client';
 import { useCharacterCatalog } from '../api/character-catalog';
 import { characterCover, characterAvatarFocus } from '../api/character-cover';
 import { MobileApiError } from '../api/core';
-import { useMobileViewer, useWallet } from '../api/queries';
+import { useMobileViewer, useWallet, walletKey } from '../api/queries';
 import { ChatScreen } from './ChatScreen';
 import { pendingStore } from './pending';
 import type { PendingMessage } from './pending-core';
@@ -84,6 +90,7 @@ function ReadyConversation({ owner, id }: { owner: string; id: string }) {
   const lock = useRef(false);
   const abort = useRef<AbortController | null>(null);
   const [text, setText] = useState('');
+  const [needsDiamonds, setNeedsDiamonds] = useState(false);
   const draftEdited = useRef(false);
   const [pending, setPending] = useState<PendingMessage | null>(null);
   const [delivered, setDelivered] = useState<TimelineEntry[]>([]);
@@ -295,13 +302,23 @@ function ReadyConversation({ owner, id }: { owner: string; id: string }) {
     } catch (failure) {
       if (active.current) {
         setText((current) => current || body);
-        setError(
-          failure instanceof MobileApiError
-            ? failure.message
-            : 'Unable to send. Please try again.',
-        );
+        if (
+          failure instanceof MobileApiError &&
+          failure.code === 'insufficient_diamonds'
+        ) {
+          setError(null);
+          setNeedsDiamonds(true);
+        } else
+          setError(
+            failure instanceof MobileApiError
+              ? failure.message
+              : 'Unable to send. Please try again.',
+          );
       }
     } finally {
+      void cache
+        .cancelQueries({ queryKey: walletKey(owner) })
+        .then(() => cache.invalidateQueries({ queryKey: walletKey(owner) }));
       void cache.invalidateQueries({
         queryKey: ['mobile-api', owner, 'timeline', id],
       });
@@ -364,75 +381,133 @@ function ReadyConversation({ owner, id }: { owner: string; id: string }) {
       requestKey: pending.requestKey,
     });
   return (
-    <ChatScreen
-      character={
-        detail.data
-          ? {
-              ...detail.data.character,
-              avatarFocusY: characterAvatarFocus(
-                detail.data.character,
-                catalog.data?.characters,
-              ),
-              coverUrl: characterCover(
-                detail.data.character,
-                catalog.data?.characters,
-              ),
-            }
-          : undefined
-      }
-      level={messages.data?.pages[0]?.progress.level}
-      progress={messages.data?.pages[0]?.progress}
-      balance={wallet.data?.availableDiamonds}
-      renderPhoto={(row) =>
-        row.photo ? (
-          <PhotoCard owner={owner} conversation={id} photo={row.photo} />
-        ) : null
-      }
-      onGallery={
-        detail.data
-          ? () => router.push({ pathname: '/gallery/[id]', params: { id } })
-          : undefined
-      }
-      onCharacter={
-        detail.data
-          ? () =>
-              router.navigate({ pathname: '/character/[id]', params: { id } })
-          : undefined
-      }
-      rows={rows}
-      text={text}
-      onText={(value) => {
-        draftEdited.current = true;
-        setText(value);
-      }}
-      onSend={() => void submit()}
-      onBack={back}
-      inputDisabled={!draftReady}
-      busy={busy || pendingOnServer}
-      typing={(busy && status !== null) || pendingOnServer}
-      revealReplyId={revealReplyId}
-      onRevealComplete={completeReveal}
-      error={
-        error ??
-        (messages.isError || detail.isError
-          ? 'Unable to refresh messages. Please try again.'
-          : null)
-      }
-      unavailable={unavailable}
-      loading={loading}
-      onRetry={() => {
-        void restore();
-        void detail.refetch();
-        void messages.refetch();
-      }}
-      onRetryRow={(row) => void retryRow(row)}
-      onEarlier={
-        messages.hasNextPage
-          ? () => void messages.fetchNextPage({ cancelRefetch: false })
-          : undefined
-      }
-      loadingEarlier={messages.isFetching}
-      earlierError={messages.isFetchNextPageError}
-    />
+    <>
+      <ChatScreen
+        character={
+          detail.data
+            ? {
+                ...detail.data.character,
+                avatarFocusY: characterAvatarFocus(
+                  detail.data.character,
+                  catalog.data?.characters,
+                ),
+                coverUrl: characterCover(
+                  detail.data.character,
+                  catalog.data?.characters,
+                ),
+              }
+            : undefined
+        }
+        level={messages.data?.pages[0]?.progress.level}
+        progress={messages.data?.pages[0]?.progress}
+        balance={wallet.data?.availableDiamonds}
+        sendCost={economyPolicy.chatDiamonds}
+        renderPhoto={(row) =>
+          row.photo ? (
+            <PhotoCard owner={owner} conversation={id} photo={row.photo} />
+          ) : null
+        }
+        onGallery={
+          detail.data
+            ? () => router.push({ pathname: '/gallery/[id]', params: { id } })
+            : undefined
+        }
+        onCharacter={
+          detail.data
+            ? () =>
+                router.navigate({ pathname: '/character/[id]', params: { id } })
+            : undefined
+        }
+        rows={rows}
+        text={text}
+        onText={(value) => {
+          draftEdited.current = true;
+          setText(value);
+        }}
+        onSend={() => void submit()}
+        onBack={back}
+        inputDisabled={!draftReady}
+        busy={busy || pendingOnServer}
+        typing={(busy && status !== null) || pendingOnServer}
+        revealReplyId={revealReplyId}
+        onRevealComplete={completeReveal}
+        error={
+          error ??
+          (messages.isError || detail.isError
+            ? 'Unable to refresh messages. Please try again.'
+            : null)
+        }
+        unavailable={unavailable}
+        loading={loading}
+        onRetry={() => {
+          void restore();
+          void detail.refetch();
+          void messages.refetch();
+        }}
+        onRetryRow={(row) => void retryRow(row)}
+        onEarlier={
+          messages.hasNextPage
+            ? () => void messages.fetchNextPage({ cancelRefetch: false })
+            : undefined
+        }
+        loadingEarlier={messages.isFetching}
+        earlierError={messages.isFetchNextPageError}
+      />
+      <SettingsSheet
+        title="Not enough diamonds"
+        visible={needsDiamonds}
+        onClose={() => setNeedsDiamonds(false)}
+      >
+        <Text style={funding.note}>
+          Each reply costs {economyPolicy.chatDiamonds} diamonds.
+        </Text>
+        <View style={funding.actions}>
+          <Pressable
+            accessibilityRole="button"
+            style={funding.primary}
+            onPress={() => {
+              setNeedsDiamonds(false);
+              router.push({
+                pathname: '/premium',
+                params: { section: 'diamonds' },
+              });
+            }}
+          >
+            <Text style={funding.primaryText}>Get diamonds</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            style={funding.secondary}
+            onPress={() => {
+              setNeedsDiamonds(false);
+              router.push('/premium');
+            }}
+          >
+            <Text style={funding.secondaryText}>Membership</Text>
+          </Pressable>
+        </View>
+      </SettingsSheet>
+    </>
   );
 }
+const funding = StyleSheet.create({
+  note: { color: '#d6cfd8', fontSize: 16, lineHeight: 24, marginBottom: 20 },
+  actions: { gap: 10 },
+  primary: {
+    minHeight: 48,
+    backgroundColor: '#ffb326',
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryText: { color: '#20150b', fontSize: 16, fontWeight: '800' },
+  secondary: {
+    minHeight: 48,
+    borderColor: '#6b616e',
+    borderWidth: 1,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+});
