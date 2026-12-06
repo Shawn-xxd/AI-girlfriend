@@ -44,7 +44,6 @@ import { RED, styles, welcomeStyles } from './styles';
 const BACKGROUNDS: Record<OnboardingStep, number> = {
   splash: 0,
   welcome: 0,
-  characters: 2,
   profile: 3,
   interests: 4,
   favorites: 4,
@@ -238,7 +237,6 @@ export function OnboardingScreen({
 
   const showBack = ONBOARDING_STEPS.indexOf(step) > 1;
   const isOffer = step === 'offer';
-  const isIntro = step === 'characters';
   const isForm = ['profile', 'interests', 'favorites', 'goals'].includes(step);
   const disabled =
     (step === 'welcome' && !draft.adultConfirmed) ||
@@ -253,11 +251,6 @@ export function OnboardingScreen({
   const headings: Partial<
     Record<OnboardingStep, { title: string; description: string }>
   > = {
-    characters: {
-      title: 'CHARACTERS FOR\nEVERY TASTE! ❤️',
-      description:
-        'Realize your dreams by connecting with a vast and diverse array of girls!',
-    },
     profile: {
       title: 'Who are You,\nsweetie? 😍',
       description: 'Tell me more about yourself.',
@@ -362,7 +355,7 @@ export function OnboardingScreen({
                   },
                 ]}
               >
-                {showBack && !isIntro ? (
+                {showBack ? (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Go back"
@@ -397,7 +390,7 @@ export function OnboardingScreen({
                       paddingHorizontal: 17,
                       paddingBottom: height * 0.064,
                     },
-                    { paddingTop: height < 700 ? 72 : 140 },
+                    { paddingTop: height < 700 ? 16 : 56 },
                     step === 'welcome' && {
                       paddingTop: height < 700 ? 16 : 64,
                     },
@@ -488,13 +481,7 @@ export function OnboardingScreen({
                       </View>
                     )}
                     {heading && (
-                      <View
-                        style={[
-                          styles.heading,
-                          { marginBottom: 16 },
-                          isIntro && { marginBottom: 0 },
-                        ]}
-                      >
+                      <View style={[styles.heading, { marginBottom: 16 }]}>
                         <Text
                           accessibilityRole="header"
                           style={[
@@ -505,7 +492,6 @@ export function OnboardingScreen({
                               lineHeight: 34,
                               letterSpacing: 0,
                             },
-                            isIntro && { fontSize: 28, lineHeight: 35 },
                           ]}
                         >
                           {heading.title}
@@ -514,18 +500,11 @@ export function OnboardingScreen({
                           style={[
                             styles.description,
                             {
-                              fontSize: 16,
-                              lineHeight: 20,
-                              fontWeight: '600',
-                              color: '#fff',
+                              fontSize: 17,
+                              lineHeight: 24,
+                              fontWeight: '400',
+                              color: '#e4e0e3',
                               marginTop: 16,
-                            },
-                            isIntro && {
-                              color: '#888',
-                              fontSize: 16,
-                              lineHeight: 20,
-                              fontWeight: '600',
-                              marginTop: 28,
                             },
                           ]}
                         >
@@ -681,7 +660,6 @@ export function OnboardingScreen({
                     <View
                       style={[
                         styles.actions,
-                        isIntro && { marginTop: 50 },
                         step === 'welcome' && welcomeStyles.actions,
                       ]}
                     >

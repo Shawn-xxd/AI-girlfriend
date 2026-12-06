@@ -77,11 +77,9 @@ describe('device onboarding flow', () => {
     expect(store.getState().next()).toBe(false);
     store.getState().setAdultConfirmed(true);
     expect(store.getState().next()).toBe(true);
-    expect(store.getState().step).toBe('characters');
-    expect(store.getState().next()).toBe(true);
     expect(store.getState().step).toBe('profile');
     expect(store.getState().back()).toBe(true);
-    expect(store.getState().step).toBe('characters');
+    expect(store.getState().step).toBe('welcome');
     expect(store.getState().finish()).toBe(false);
     await store.getState().flush();
   });
@@ -347,7 +345,8 @@ describe('onboarding persistence recovery', () => {
 });
 
 it.each([
-  ['role-play', 'characters'],
+  ['role-play', 'profile'],
+  ['characters', 'profile'],
   ['privacy', 'profile'],
   ['meet', 'profile'],
 ])(

@@ -10,10 +10,8 @@ Both the menu/dialog and reset functions require `appVariant === 'preview'`; pro
 
 The isolated screen-only walkthrough still exists at `/onboarding-preview` for internal UI review and remains Preview-only. It does not alter profile/Auth, provision an account or simulate a payment.
 
-## Shorter onboarding (2026-12-06)
+## Shorter onboarding and readable text (2026-12-06)
 
-Role Play, Safe & Secure Messaging and AI Girls want to meet you are removed. The sequence is splash → welcome/consent → characters → profile → interests → favorites → goals → match → offer. Back navigation follows the same remaining screens. Existing unfinished checkpoints at role-play resume at characters; privacy/meet resume at profile, while missing consent still returns to welcome. Completed accounts stay completed.
+Role Play, Safe & Secure Messaging, AI Girls want to meet you and Characters for every taste are removed. The sequence is splash → welcome/consent → profile → interests → favorites → goals → match → offer. Back from profile goes directly to welcome. Unfinished checkpoints on any removed page resume at profile; missing consent still returns to welcome. Completed accounts stay completed.
 
-## Welcome typography trial (2026-12-06)
-
-Only the welcome page uses larger chat examples/description (17 pt), age confirmation (18 pt) and legal text (14 pt), with brighter supporting copy. The description is shortened to fit. Logo and CTA sizes stay unchanged. Overrides are scoped to this page; other onboarding pages retain their existing type sizes until the user reviews the trial.
+The approved welcome-page typography is now extended to the remaining onboarding pages: body copy, labels, options, chat examples and secondary actions use 17 pt; inputs and age confirmation 18 pt; helper/error/legal/footer text 14 pt. Supporting text has brighter contrast. Headings, the logo and the main CTA retain their sizes. Spacing allows the larger copy to wrap/scroll on compact screens. The welcome page retains its reviewed text, image and spacing. These changes apply only to onboarding, not other app pages.
