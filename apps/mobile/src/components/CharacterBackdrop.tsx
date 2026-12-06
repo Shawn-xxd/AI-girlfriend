@@ -7,9 +7,11 @@ import background from '../../assets/images/me-background.webp';
 export function CharacterBackdrop({
   height,
   loading = false,
+  onLoadEnd,
 }: {
   height?: number;
   loading?: boolean;
+  onLoadEnd?: () => void;
 }) {
   return (
     <View
@@ -21,6 +23,7 @@ export function CharacterBackdrop({
     >
       <Image
         source={background}
+        onLoadEnd={onLoadEnd}
         contentFit="cover"
         contentPosition="top center"
         cachePolicy="memory-disk"
@@ -30,11 +33,11 @@ export function CharacterBackdrop({
         colors={
           loading
             ? [
+                '#11111240',
+                '#11111208',
+                '#11111220',
                 '#11111280',
-                '#11111200',
-                '#11111200',
-                '#111112b8',
-                '#111112ed',
+                '#111112e0',
                 '#111112',
               ]
             : [
@@ -49,7 +52,7 @@ export function CharacterBackdrop({
         }
         locations={
           loading
-            ? [0, 0.16, 0.32, 0.52, 0.82, 1]
+            ? [0, 0.2, 0.38, 0.6, 0.84, 1]
             : [0, 0.12, 0.22, 0.38, 0.62, 0.85, 1]
         }
         style={StyleSheet.absoluteFill}
