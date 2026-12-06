@@ -13,3 +13,7 @@ The isolated screen-only walkthrough still exists at `/onboarding-preview` for i
 ## Shorter onboarding (2026-12-06)
 
 Role Play, Safe & Secure Messaging and AI Girls want to meet you are removed. The sequence is splash → welcome/consent → characters → profile → interests → favorites → goals → match → offer. Back navigation follows the same remaining screens. Existing unfinished checkpoints at role-play resume at characters; privacy/meet resume at profile, while missing consent still returns to welcome. Completed accounts stay completed.
+
+## Welcome typography trial (2026-12-06)
+
+Only the welcome page uses larger chat examples/description (17 pt), age confirmation (18 pt) and legal text (14 pt), with brighter supporting copy. The description is shortened to fit. Logo and CTA sizes stay unchanged. Overrides are scoped to this page; other onboarding pages retain their existing type sizes until the user reviews the trial.

@@ -40,7 +40,7 @@ import { useStore, type StoreApi } from 'zustand';
 import { onboardingStore, type OnboardingState } from './store';
 import { Portrait } from './Portrait';
 
-import { RED, styles } from './styles';
+import { RED, styles, welcomeStyles } from './styles';
 const BACKGROUNDS: Record<OnboardingStep, number> = {
   splash: 0,
   welcome: 0,
@@ -134,13 +134,21 @@ function Choice({
 function ChatBubble({
   children,
   right = false,
+  welcome = false,
 }: {
   children: ReactNode;
   right?: boolean;
+  welcome?: boolean;
 }) {
   return (
     <View style={[styles.bubble, right && styles.rightBubble]}>
-      <Text style={[styles.bubbleText, right && styles.rightBubbleText]}>
+      <Text
+        style={[
+          styles.bubbleText,
+          right && styles.rightBubbleText,
+          welcome && welcomeStyles.bubbleText,
+        ]}
+      >
         {children}
       </Text>
     </View>
@@ -390,6 +398,9 @@ export function OnboardingScreen({
                       paddingBottom: height * 0.064,
                     },
                     { paddingTop: height < 700 ? 72 : 140 },
+                    step === 'welcome' && {
+                      paddingTop: height < 700 ? 16 : 64,
+                    },
                   ]}
                 >
                   <Animated.View
@@ -402,19 +413,25 @@ export function OnboardingScreen({
                   >
                     {step === 'welcome' && (
                       <>
-                        <View style={styles.welcomeBubbles}>
-                          <ChatBubble right>
+                        <View
+                          style={[styles.welcomeBubbles, welcomeStyles.bubbles]}
+                        >
+                          <ChatBubble right welcome>
                             Hi, how are you doing? 😍
                           </ChatBubble>
-                          <ChatBubble>
+                          <ChatBubble welcome>
                             Hello dear, I’m going to send you a photo 😘
                           </ChatBubble>
                         </View>
                         <Brand large />
 
-                        <Text style={styles.description}>
-                          Start engaging conversations with your AI girlfriend,
-                          who is always there to talk and listen
+                        <Text
+                          style={[
+                            styles.description,
+                            welcomeStyles.description,
+                          ]}
+                        >
+                          Your AI girlfriend, always here to chat.
                         </Text>
                         <Pressable
                           accessibilityRole="checkbox"
@@ -424,7 +441,7 @@ export function OnboardingScreen({
                           onPress={() =>
                             store.setAdultConfirmed(!draft.adultConfirmed)
                           }
-                          style={styles.ageRow}
+                          style={[styles.ageRow, welcomeStyles.ageRow]}
                         >
                           <View
                             style={[
@@ -436,7 +453,9 @@ export function OnboardingScreen({
                               <Mark kind="check" size={14} />
                             )}
                           </View>
-                          <Text style={styles.ageText}>I am 18 or older</Text>
+                          <Text style={[styles.ageText, welcomeStyles.ageText]}>
+                            I am 18 or older
+                          </Text>
                         </Pressable>
                       </>
                     )}
@@ -660,7 +679,11 @@ export function OnboardingScreen({
                       </View>
                     )}
                     <View
-                      style={[styles.actions, isIntro && { marginTop: 50 }]}
+                      style={[
+                        styles.actions,
+                        isIntro && { marginTop: 50 },
+                        step === 'welcome' && welcomeStyles.actions,
+                      ]}
                     >
                       <Pressable
                         accessibilityRole="button"
@@ -699,7 +722,9 @@ export function OnboardingScreen({
                         </Text>
                       </Pressable>
                       {step === 'welcome' && (
-                        <Text style={styles.legalText}>
+                        <Text
+                          style={[styles.legalText, welcomeStyles.legalText]}
+                        >
                           By continuing, you accept our{' '}
                           <Text
                             accessibilityRole="link"

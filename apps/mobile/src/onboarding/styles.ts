@@ -493,3 +493,14 @@ export const styles = StyleSheet.create({
     lineHeight: 22,
   },
 });
+
+// Welcome-page readability trial. Shared onboarding styles above stay unchanged.
+export const welcomeStyles = StyleSheet.create({
+  bubbles: { marginBottom: 20 },
+  bubbleText: { fontSize: 17, lineHeight: 24, color: '#f5f2ef' },
+  description: { fontSize: 17, lineHeight: 24, color: '#e4e0e3' },
+  ageRow: { marginTop: 14 },
+  ageText: { fontSize: 18, lineHeight: 26, color: '#f1eef1' },
+  actions: { marginTop: 16 },
+  legalText: { fontSize: 14, lineHeight: 20, color: '#c8c2c7' },
+});
