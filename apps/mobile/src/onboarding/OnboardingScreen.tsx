@@ -10,7 +10,6 @@ import {
   Animated,
   BackHandler,
   KeyboardAvoidingView,
-  Linking,
   Modal,
   Platform,
   Pressable,
@@ -24,6 +23,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image as ExpoImage } from 'expo-image';
+import { openProductLink } from '../settings/links';
 import welcomePhoto from '../../assets/images/onboarding-welcome.webp';
 import avaPhoto from '../../assets/images/onboarding-ava.webp';
 import meiPhoto from '../../assets/images/onboarding-mei.webp';
@@ -217,14 +217,8 @@ export function OnboardingScreen({
   }, [store.back]);
 
   async function openLegal(kind: 'privacy' | 'terms') {
-    const configured =
-      kind === 'privacy'
-        ? process.env.EXPO_PUBLIC_PRIVACY_URL
-        : process.env.EXPO_PUBLIC_TERMS_URL;
     try {
-      if (!configured || new URL(configured).protocol !== 'https:')
-        throw new Error('Unavailable');
-      await Linking.openURL(configured);
+      await openProductLink(kind);
     } catch {
       setNotice({
         title: kind === 'privacy' ? 'Privacy Policy' : 'Terms of Use',
