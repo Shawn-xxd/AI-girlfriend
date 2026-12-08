@@ -6,6 +6,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { GuestSessionProvider } from '../src/auth';
 import { useOnboardingStore } from '../src/onboarding/store';
 import { AppStartup } from '../src/startup/AppStartup';
+import { AccountDeletionGate } from '../src/auth/AccountDeletionGate';
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
 });
@@ -16,24 +17,26 @@ export default function Layout() {
     <SafeAreaProvider>
       <KeyboardProvider>
         <QueryClientProvider client={queryClient}>
-          <GuestSessionProvider
-            enabled={
-              hydrated &&
-              completed &&
-              process.env.EXPO_PUBLIC_DISCOVER_PREVIEW !== '1'
-            }
-          >
-            <StatusBar style="light" />
-            <AppStartup>
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: '#111112' },
-                  animation: 'fade',
-                }}
-              />
-            </AppStartup>
-          </GuestSessionProvider>
+          <AccountDeletionGate>
+            <GuestSessionProvider
+              enabled={
+                hydrated &&
+                completed &&
+                process.env.EXPO_PUBLIC_DISCOVER_PREVIEW !== '1'
+              }
+            >
+              <StatusBar style="light" />
+              <AppStartup>
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: '#111112' },
+                    animation: 'fade',
+                  }}
+                />
+              </AppStartup>
+            </GuestSessionProvider>
+          </AccountDeletionGate>
         </QueryClientProvider>
       </KeyboardProvider>
     </SafeAreaProvider>

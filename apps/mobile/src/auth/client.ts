@@ -99,3 +99,14 @@ export async function discardGuestSessionForPreview() {
     sessionKey: configuration().storageKey,
   });
 }
+
+/** Only called after the API has confirmed permanent account deletion. */
+export async function discardDeletedGuestSession() {
+  if (currentAuth) {
+    const result = await currentAuth.signOut({ scope: 'local' });
+    if (result.error) throw new Error('Unable to clear the deleted session.');
+  }
+  const key = configuration().storageKey;
+  await storage.removeItem(key);
+  await storage.removeItem(`${key}-identity`);
+}

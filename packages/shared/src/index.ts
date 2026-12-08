@@ -8,6 +8,13 @@ export const currentUserSchema = z.object({
   createdAt: z.iso.datetime({ offset: true }),
 });
 export type CurrentUser = z.infer<typeof currentUserSchema>;
+export const deleteAccountInput = z
+  .object({ confirmation: z.literal('DELETE') })
+  .strict();
+export const deleteAccountResult = z.object({ deleted: z.literal(true) });
+export const accountDeletionPreviewResult = z.object({
+  conversationIds: z.array(z.uuid()),
+});
 export const characterSchema = z.object({
   id: z.uuid(),
   name: z.string().min(1).max(64),

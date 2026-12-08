@@ -444,6 +444,10 @@ export type Database = {
     };
     Views: Record<never, never>;
     Functions: {
+      companion_account_deleted_v1: {
+        Args: { p_actor: string };
+        Returns: boolean;
+      };
       companion_paid_wallet_snapshot_v1: {
         Args: { p_actor: string };
         Returns: unknown;

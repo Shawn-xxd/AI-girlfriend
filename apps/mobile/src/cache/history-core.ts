@@ -42,6 +42,9 @@ interface HistoryConnection {
   stop(purge?: boolean): Promise<void>;
 }
 const connections = new WeakMap<QueryClient, Map<string, HistoryConnection>>();
+export async function purgeAccountHistory(client: QueryClient, owner: string) {
+  await connections.get(client)?.get(owner)?.stop(true);
+}
 export async function forgetCachedConversation(
   client: QueryClient,
   owner: string,

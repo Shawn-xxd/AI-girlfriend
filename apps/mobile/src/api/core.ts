@@ -86,7 +86,7 @@ export function createMobileApi(
     path: string,
     schema: z.ZodType<T>,
     options: {
-      method?: 'GET' | 'POST';
+      method?: 'GET' | 'POST' | 'DELETE';
       body?: unknown;
       userId?: string;
       signal?: AbortSignal;
