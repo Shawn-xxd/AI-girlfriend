@@ -25,3 +25,7 @@
 本机真实 PostgreSQL：余额、退款欠额、追加到账、授权保留、幂等、价格冲突、跨用户隔离、事务回滚、同照片和不同角色并发消费。浏览器验证双击、失败重试、余额更新和原卡片显示。第六份 SQL 已应用并核对校验和，23 项真实开发 Supabase 集成通过（AI 替身，无支付调用），其中新增钱包四项。临时数据清理；证据见 docs/validation/wallet-cloud-2026-11-11.json。
 
 不把本机/浏览器替身通过写成 Supabase 已更新、Apple 已支付或跨设备已恢复。纯匿名用户的跨设备财务归属仍须在接入 RevenueCat 前单独确定；恢复订阅不能直接视为可恢复已消耗的钻石和聊天身份。
+
+## 2026-12-08 account deletion implementation
+
+The launch-essentials change adds the previously deferred account erasure path. Active wallet rows and entitlements are removed only within the official Auth deletion transaction; numeric ledger facts are archived in a private table under an unlinked random ID, without original user/transaction/source/chat/photo identifiers. Normal chat deletion still preserves the live ledger. Migration approval and real cloud acceptance remain pending; see [account deletion](../runbooks/account-deletion.md). Payment-provider receipt retention and cross-device consumable ownership must still be completed before payments launch.

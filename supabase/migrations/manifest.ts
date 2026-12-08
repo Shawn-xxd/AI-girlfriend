@@ -84,4 +84,9 @@ export const migrations = [
     file: '20261206081708_chat_diamond_economy.sql',
     sha256: '58b1060284e2bbd21aa534a494dfa90e17bde95d6ed0c64df21576e9f071733e',
   },
+  {
+    version: '20261208010718',
+    file: '20261208010718_account_deletion.sql',
+    sha256: 'b214353d8520edbe42e5726b8312efa797125724621b59b3efbe8bc0ca62880a',
+  },
 ];

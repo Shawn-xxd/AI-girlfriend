@@ -2,6 +2,7 @@ const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { randomUUID } = require('node:crypto');
 const assert = require('node:assert/strict');
+const { setTimeout: delay } = require('node:timers/promises');
 const run = promisify(execFile);
 const [, , container, database] = process.argv;
 if (
@@ -287,6 +288,32 @@ async function check() {
   );
   console.log(
     'PASS: concurrent photo appends respect the ten-level limit; stale concurrent reorders cannot overwrite the winning order.',
+  );
+  const erased = randomUUID();
+  await sql(
+    `INSERT INTO auth.users(id) VALUES ('${erased}'); INSERT INTO public.companion_users(id) VALUES ('${erased}');`,
+  );
+  const removal = sql(
+    `BEGIN; DELETE FROM auth.users WHERE id='${erased}'; SELECT pg_sleep(0.5); COMMIT;`,
+  );
+  await delay(100);
+  const lateInsert = sql(
+    `INSERT INTO public.companion_users(id) VALUES ('${erased}') ON CONFLICT(id) DO NOTHING;`,
+  );
+  const deletionRace = await Promise.allSettled([removal, lateInsert]);
+  assert.equal(deletionRace[0].status, 'fulfilled');
+  assert.equal(deletionRace[1].status, 'rejected');
+  assert.match(deletionRace[1].reason.stderr, /ACCOUNT_DELETED/);
+  assert.equal(
+    (
+      await sql(
+        `SELECT count(*) FROM public.companion_users WHERE id='${erased}';`,
+      )
+    ).stdout.trim(),
+    '0',
+  );
+  console.log(
+    'PASS: a delayed concurrent request cannot recreate an erased account.',
   );
 }
 check().catch(() => {

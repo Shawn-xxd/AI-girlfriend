@@ -34,9 +34,24 @@ import {
 import { useMobileViewer, useWallet } from '../../src/api/queries';
 import { openProductLink, type ProductLink } from '../../src/settings/links';
 import { SettingsSheet } from '../../src/settings/SettingsSheet';
+import { deleteCurrentAccount } from '../../src/auth/account-deletion';
 
 export default function MeScreen() {
   const cache = useQueryClient();
+  const [deleteVisible, setDeleteVisible] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  async function removeAccount() {
+    if (deleteBusy) return;
+    setDeleteBusy(true);
+    setDeleteError('');
+    try {
+      await deleteCurrentAccount(cache);
+    } catch {
+      setDeleteBusy(false);
+      setDeleteError('Unable to delete account. Please try again.');
+    }
+  }
   const [resetVisible, setResetVisible] = useState(false);
   const [resetBusy, setResetBusy] = useState(false);
   const [resetError, setResetError] = useState('');
@@ -198,7 +213,59 @@ export default function MeScreen() {
           title="Terms of Use"
           onPress={() => void link('terms')}
         />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Delete account"
+          onPress={() => {
+            setDeleteError('');
+            setDeleteVisible(true);
+          }}
+          style={s.deleteAccount}
+        >
+          <Text style={s.deleteText}>Delete account</Text>
+        </Pressable>
       </ScrollView>
+      <SettingsSheet
+        title="Delete account?"
+        visible={deleteVisible}
+        busy={deleteBusy}
+        onClose={() => setDeleteVisible(false)}
+      >
+        <Text style={s.notice}>
+          Permanently delete your account, chats, memories, progress, unlocked
+          photos and remaining diamonds. This cannot be undone.
+        </Text>
+        <Text style={s.notice}>
+          Deleting your account does not cancel an Apple subscription. Manage
+          subscriptions in your Apple settings.
+        </Text>
+        {deleteError && (
+          <Text accessibilityRole="alert" style={s.error}>
+            {deleteError}
+          </Text>
+        )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Permanently delete account"
+          disabled={deleteBusy}
+          onPress={() => void removeAccount()}
+          style={[s.save, deleteBusy && s.disabled]}
+        >
+          {deleteBusy ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={s.saveText}>Delete permanently</Text>
+          )}
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          disabled={deleteBusy}
+          onPress={() => setDeleteVisible(false)}
+          style={s.deleteAccount}
+        >
+          <Text style={s.cancelText}>Keep my account</Text>
+        </Pressable>
+      </SettingsSheet>
       {Constants.expoConfig?.extra?.appVariant === 'preview' && (
         <SettingsSheet
           title="Start as new user?"
@@ -327,6 +394,15 @@ function Row({
   );
 }
 const s = StyleSheet.create({
+  deleteAccount: {
+    minHeight: 54,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 20,
+    marginHorizontal: 18,
+  },
+  deleteText: { color: '#ff6b58', fontSize: 17, fontWeight: '600' },
+  cancelText: { color: '#fff', fontSize: 17, fontWeight: '600' },
   screen: {
     flex: 1,
     backgroundColor: '#141318',
