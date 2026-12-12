@@ -338,13 +338,13 @@ export function ChatScreen({
                     row.role === 'user' ? s.userMessage : s.aiMessage,
                   ]}
                 >
-                  {row.role === 'assistant' &&
-                  row.id === revealReplyId &&
-                  onRevealComplete ? (
+                  {row.role === 'assistant' ? (
                     <ReplyText
                       id={row.id}
                       text={row.content}
-                      onComplete={onRevealComplete}
+                      onComplete={
+                        row.id === revealReplyId ? onRevealComplete : undefined
+                      }
                     />
                   ) : (
                     <Text selectable style={s.messageText}>

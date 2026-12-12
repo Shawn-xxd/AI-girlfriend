@@ -109,6 +109,8 @@ export const chatStyles = StyleSheet.create({
     lineHeight: 25,
     fontWeight: '600',
   },
+  narration: { color: '#d5d0cd', fontStyle: 'italic', fontWeight: '400' },
+  strong: { fontWeight: '700' },
   messageState: {
     color: '#e2c6be',
     fontSize: 10,
