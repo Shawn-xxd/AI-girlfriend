@@ -105,8 +105,8 @@ export const chatStyles = StyleSheet.create({
   messageText: {
     color: '#fff',
     fontFamily: 'Arial',
-    fontSize: 15,
-    lineHeight: 19,
+    fontSize: 18,
+    lineHeight: 25,
     fontWeight: '600',
   },
   messageState: {
@@ -170,10 +170,10 @@ export const chatStyles = StyleSheet.create({
     flex: 1,
     minHeight: 48,
     maxHeight: 118,
-    paddingVertical: 13,
+    paddingVertical: 12,
     color: '#fff',
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 18,
+    lineHeight: 24,
   },
   send: {
     width: 48,
