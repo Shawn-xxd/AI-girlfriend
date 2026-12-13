@@ -70,8 +70,14 @@ export const styles = StyleSheet.create({
     fontWeight: '800',
     textTransform: 'uppercase',
   },
-  bio: { color: '#f3eeeb', fontSize: 15, lineHeight: 20, marginBottom: 12 },
-  bioCompact: { fontSize: 13, lineHeight: 18, marginBottom: 9 },
+  bio: {
+    color: '#f3eeeb',
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: '400',
+    marginBottom: 12,
+  },
+  bioCompact: { marginBottom: 9 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   tag: {
     maxWidth: '100%',
