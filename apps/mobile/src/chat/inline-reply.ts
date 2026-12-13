@@ -15,7 +15,8 @@ export function parseReply(source: string) {
   let text = '';
   let italicDepth = 0;
   let boldDepth = 0;
-  for (const token of markdown.parseInline(source, {})[0]?.children ?? []) {
+  const tokens = markdown.parseInline(source, {})[0]?.children ?? [];
+  for (const [index, token] of tokens.entries()) {
     switch (token.type) {
       case 'em_open':
       case 'em_close':
@@ -27,13 +28,20 @@ export function parseReply(source: string) {
         break;
       default:
         if (token.content) {
+          // Flow actions inline, while retaining paragraphs between spoken passages.
+          let content = token.content;
+          if (italicDepth > 0) content = content.replace(/\s*\n\s*/g, ' ');
+          if (tokens[index - 1]?.type === 'em_close')
+            content = content.replace(/^\s*\n\s*/, ' ');
+          if (tokens[index + 1]?.type === 'em_open')
+            content = content.replace(/\s*\n\s*$/, ' ');
           spans.push({
             start: text.length,
-            text: token.content,
+            text: content,
             italic: italicDepth > 0,
             bold: boldDepth > 0,
           });
-          text += token.content;
+          text += content;
         }
     }
   }
