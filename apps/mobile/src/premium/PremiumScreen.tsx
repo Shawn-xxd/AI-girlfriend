@@ -20,8 +20,9 @@ import { DiscoverIcon } from '../discover/Icons';
 import { SettingsSheet } from '../settings/SettingsSheet';
 import { openProductLink, type ProductLink } from '../settings/links';
 import { useMobileViewer, useWallet } from '../api/queries';
+import { useMembershipCatalog } from '../billing/use-membership-catalog';
 
-const plans = [
+const presentationPlans = [
   {
     id: 'yearly',
     name: 'Yearly',
@@ -58,6 +59,24 @@ export function PremiumScreen() {
   );
   const { userId } = useMobileViewer({ refreshOnMount: false });
   const wallet = useWallet(userId);
+  const catalog = useMembershipCatalog(userId);
+  const plans = presentationPlans.map((plan) => {
+    const product = catalog.data?.[plan.id].product;
+    return {
+      ...plan,
+      price: product?.priceString ?? plan.price,
+      equivalent: product
+        ? plan.id === 'yearly' && product.pricePerMonthString
+          ? `${product.pricePerMonthString} / month`
+          : null
+        : plan.equivalent,
+      badge: catalog.data
+        ? plan.id === 'yearly'
+          ? catalog.data.saving
+          : null
+        : plan.badge,
+    };
+  });
   const [selected, setSelected] = useState<'yearly' | 'monthly'>('yearly');
   const activePlan = plans.find((plan) => plan.id === selected)!;
   const [notice, setNotice] = useState<{
