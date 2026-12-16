@@ -94,4 +94,9 @@ export const migrations = [
     file: '20261216132710_apple_subscription_wallet.sql',
     sha256: '4463025d204d54e32a120fa7f145f1cd79f2adfe720da6483e220c55a9bb324f',
   },
+  {
+    version: '20261216133410',
+    file: '20261216133410_apple_wallet_refund_reconciliation.sql',
+    sha256: '7d29435e91d1e7c94b9df512649025c1312b0f0a5f5254873191350b212cbbf8',
+  },
 ];

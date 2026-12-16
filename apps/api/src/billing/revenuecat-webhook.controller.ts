@@ -12,6 +12,10 @@ import {
 } from '@nestjs/common';
 import { z } from 'zod';
 import { DatabaseService } from '../database.service';
+import {
+  applePaymentEnvironment,
+  isAppleSubscriptionProduct,
+} from './payment-environment';
 
 const eventEnvelope = z.object({
   event: z
@@ -25,15 +29,11 @@ const eventEnvelope = z.object({
 });
 const transaction = z.object({
   transaction_id: z.string().regex(/^[0-9]{1,64}$/),
-  product_id: z.enum([
-    'com.tempta.ai.premium.monthly',
-    'com.tempta.ai.premium.yearly',
-  ]),
+  product_id: z.string(),
   price: z.number().nullish(),
   price_in_purchased_currency: z.number().nullish(),
   period_type: z.string().nullish(),
   is_family_share: z.boolean().nullish(),
-  cancel_reason: z.string().nullish(),
   app_user_id: z.string().nullish(),
 });
 const guestId = z.string().uuid();
@@ -47,7 +47,7 @@ export function walletAction(
     throw new BadRequestException('Invalid RevenueCat event.');
   const { event } = result.data;
   if (
-    !['INITIAL_PURCHASE', 'RENEWAL', 'CANCELLATION'].includes(event.type) ||
+    !['INITIAL_PURCHASE', 'RENEWAL'].includes(event.type) ||
     event.app_id !== 'app18344e3a35' ||
     event.store !== 'APP_STORE' ||
     event.environment !== environment
@@ -55,23 +55,15 @@ export function walletAction(
     return null;
 
   // Tempta also has separate products for sale. Only these subscriptions grant diamonds.
-  if (!transaction.shape.product_id.safeParse(event.product_id).success)
-    return null;
+  if (!isAppleSubscriptionProduct(event.product_id)) return null;
 
   const parsed = transaction.safeParse(event);
   if (!parsed.success)
     throw new BadRequestException('Invalid Apple transaction.');
   const payment = parsed.data;
   if (payment.is_family_share) return null;
-  const refund = event.type === 'CANCELLATION';
   const amount = payment.price_in_purchased_currency ?? payment.price;
-  if (refund) {
-    if (
-      payment.cancel_reason !== 'CUSTOMER_SUPPORT' &&
-      !(amount != null && amount < 0)
-    )
-      return null;
-  } else if (
+  if (
     payment.period_type === 'TRIAL' ||
     payment.period_type === 'PROMOTIONAL' ||
     amount == null ||
@@ -80,13 +72,14 @@ export function walletAction(
     return null;
 
   const owner = guestId.safeParse(payment.app_user_id);
-  if (!refund && !owner.success) return null;
+  if (!owner.success) return null;
   return {
     p_environment: environment,
     p_transaction: payment.transaction_id,
     p_product: payment.product_id,
-    p_actor: owner.success ? owner.data : null,
-    p_refund: refund,
+    p_actor: owner.data,
+    p_action: 'purchase',
+    p_signed_at: null,
   };
 }
 
@@ -117,15 +110,10 @@ export class RevenueCatWebhookController {
     )
       throw new UnauthorizedException();
 
-    const environment =
-      process.env.NODE_ENV === 'staging' &&
-      process.env.REVENUECAT_STORE_ENVIRONMENT === 'sandbox'
-        ? 'SANDBOX'
-        : 'PRODUCTION';
-    const action = walletAction(body, environment);
+    const action = walletAction(body, applePaymentEnvironment());
     if (action) {
       const { error } = await this.database.client.rpc(
-        'companion_apply_apple_subscription_wallet_v1',
+        'companion_reconcile_apple_wallet_v2',
         action,
       );
       if (error)

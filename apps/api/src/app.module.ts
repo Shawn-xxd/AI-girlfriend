@@ -1,6 +1,7 @@
 import { AdminModule } from './admin/admin.module';
 import { WalletModule } from './wallet/wallet.module';
 import { AuthModule } from './auth/auth.module';
+import { AppleNotificationsController } from './billing/apple-notifications.controller';
 import { MembershipController } from './billing/membership.controller';
 import { RevenueCatWebhookController } from './billing/revenuecat-webhook.controller';
 import { Module } from '@nestjs/common';
@@ -22,6 +23,7 @@ import { CharactersModule } from './characters/characters.module';
   controllers: [
     HealthController,
     MembershipController,
+    AppleNotificationsController,
     RevenueCatWebhookController,
   ],
 })

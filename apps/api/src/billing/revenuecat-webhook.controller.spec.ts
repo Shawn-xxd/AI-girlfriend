@@ -20,7 +20,8 @@ it('maps paid Apple purchases and renewals to stable wallet transaction IDs', ()
     p_actor: actor,
     p_environment: 'PRODUCTION',
     p_product: event.product_id,
-    p_refund: false,
+    p_action: 'purchase',
+    p_signed_at: null,
     p_transaction: event.transaction_id,
   });
   expect(
@@ -28,28 +29,15 @@ it('maps paid Apple purchases and renewals to stable wallet transaction IDs', ()
   ).toEqual(purchase);
 });
 
-it('processes refunds even after a transfer and skips routine cancellations', () => {
-  const cancellation = { ...event, type: 'CANCELLATION', app_user_id: null };
-  expect(
-    walletAction(
-      {
-        event: {
-          ...cancellation,
-          cancel_reason: 'CUSTOMER_SUPPORT',
-          price: null,
-        },
-      },
-      'PRODUCTION',
-    ),
-  ).toMatchObject({ p_actor: null, p_refund: true });
-  expect(
-    walletAction(
-      {
-        event: { ...cancellation, cancel_reason: 'UNSUBSCRIBE' },
-      },
-      'PRODUCTION',
-    ),
-  ).toBeNull();
+it('leaves refund state to signed Apple notifications', () => {
+  for (const type of ['CANCELLATION', 'REFUND_REVERSED']) {
+    expect(
+      walletAction(
+        { event: { ...event, type, cancel_reason: 'CUSTOMER_SUPPORT' } },
+        'PRODUCTION',
+      ),
+    ).toBeNull();
+  }
 });
 
 it('does not credit transfers, free trials, family shares, or sandbox orders to production', () => {
