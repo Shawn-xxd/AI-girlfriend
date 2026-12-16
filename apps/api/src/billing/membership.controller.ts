@@ -46,7 +46,11 @@ function accessEnd(period: z.infer<typeof accessPeriod>) {
   );
 }
 
-export function verifiedMembership(payload: unknown, now: number) {
+export function verifiedMembership(
+  payload: unknown,
+  now: number,
+  environment: 'production' | 'sandbox' = 'production',
+) {
   const { subscriber } = responseSchema.parse(payload);
   const entitlement = subscriber.entitlements.premium;
   if (!entitlement || !appleProducts.has(entitlement.product_identifier))
@@ -57,7 +61,7 @@ export function verifiedMembership(payload: unknown, now: number) {
     active: Boolean(
       subscription &&
         subscription.store === 'app_store' &&
-        !subscription.is_sandbox &&
+        subscription.is_sandbox === (environment === 'sandbox') &&
         !subscription.refunded_at &&
         Math.min(accessEnd(entitlement), accessEnd(subscription)) > now,
     ),
@@ -87,7 +91,14 @@ export class MembershipController {
         },
       );
       if (!response.ok) throw new Error('RevenueCat lookup failed');
-      return verifiedMembership(await response.json(), Date.now());
+      return verifiedMembership(
+        await response.json(),
+        Date.now(),
+        process.env.NODE_ENV === 'staging' &&
+          process.env.REVENUECAT_STORE_ENVIRONMENT === 'sandbox'
+          ? 'sandbox'
+          : 'production',
+      );
     } catch {
       throw new ServiceUnavailableException(
         'Membership verification unavailable.',

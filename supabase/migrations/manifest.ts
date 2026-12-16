@@ -89,4 +89,9 @@ export const migrations = [
     file: '20261208010718_account_deletion.sql',
     sha256: 'b214353d8520edbe42e5726b8312efa797125724621b59b3efbe8bc0ca62880a',
   },
+  {
+    version: '20261216132710',
+    file: '20261216132710_apple_subscription_wallet.sql',
+    sha256: '4463025d204d54e32a120fa7f145f1cd79f2adfe720da6483e220c55a9bb324f',
+  },
 ];

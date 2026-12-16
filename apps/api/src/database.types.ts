@@ -522,6 +522,16 @@ export type Database = {
         Args: { p_actor: string };
         Returns: unknown;
       };
+      companion_apply_apple_subscription_wallet_v1: {
+        Args: {
+          p_environment: string;
+          p_transaction: string;
+          p_product: string;
+          p_actor: string | null;
+          p_refund: boolean;
+        };
+        Returns: undefined;
+      };
       companion_credit_wallet_v1: {
         Args: { p_actor: string; p_amount: number; p_reference: string };
         Returns: string;

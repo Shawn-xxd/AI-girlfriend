@@ -2,6 +2,7 @@ import { AdminModule } from './admin/admin.module';
 import { WalletModule } from './wallet/wallet.module';
 import { AuthModule } from './auth/auth.module';
 import { MembershipController } from './billing/membership.controller';
+import { RevenueCatWebhookController } from './billing/revenuecat-webhook.controller';
 import { Module } from '@nestjs/common';
 import { HealthController } from './health.controller';
 import { DatabaseModule } from './database.module';
@@ -18,6 +19,10 @@ import { CharactersModule } from './characters/characters.module';
     CharactersModule,
     ConversationsModule,
   ],
-  controllers: [HealthController, MembershipController],
+  controllers: [
+    HealthController,
+    MembershipController,
+    RevenueCatWebhookController,
+  ],
 })
 export class AppModule {}

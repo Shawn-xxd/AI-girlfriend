@@ -35,3 +35,14 @@ it('recognizes current Apple access and rejects refunded or sandbox purchases', 
     active: false,
   });
 });
+
+it('keeps sandbox membership verification separate from production', () => {
+  expect(
+    verifiedMembership(state({ is_sandbox: true }), now, 'sandbox'),
+  ).toEqual({
+    active: true,
+  });
+  expect(verifiedMembership(state(), now, 'sandbox')).toEqual({
+    active: false,
+  });
+});
