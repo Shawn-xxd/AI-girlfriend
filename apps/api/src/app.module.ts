@@ -1,5 +1,7 @@
 import { AdminModule } from './admin/admin.module';
 import { WalletModule } from './wallet/wallet.module';
+import { AuthModule } from './auth/auth.module';
+import { MembershipController } from './billing/membership.controller';
 import { Module } from '@nestjs/common';
 import { HealthController } from './health.controller';
 import { DatabaseModule } from './database.module';
@@ -9,12 +11,13 @@ import { CharactersModule } from './characters/characters.module';
 @Module({
   imports: [
     AdminModule,
+    AuthModule,
     WalletModule,
     DatabaseModule,
     UsersModule,
     CharactersModule,
     ConversationsModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, MembershipController],
 })
 export class AppModule {}
