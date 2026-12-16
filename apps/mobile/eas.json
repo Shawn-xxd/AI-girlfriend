@@ -34,6 +34,18 @@
       },
       "autoIncrement": true
     },
+    "billing-sandbox": {
+      "extends": "base",
+      "distribution": "store",
+      "environment": "preview",
+      "autoIncrement": true,
+      "env": {
+        "APP_VARIANT": "billing-sandbox"
+      },
+      "ios": {
+        "simulator": false
+      }
+    },
     "production": {
       "extends": "base",
       "environment": "production",

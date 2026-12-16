@@ -41,3 +41,9 @@ A paid monthly transaction grants 4,000 diamonds and a paid annual transaction g
 RevenueCat's webhook is used for purchases and renewals. For refunds and refund reversals, configure App Store Server Notifications V2 in App Store Connect and forward Apple's signed payload to `POST /v1/billing/apple/notifications`. Use RevenueCat's **Apple Server Notification URL** in App Store Connect and **Apple Server Notification Forwarding URL** for the Tempta endpoint. The Tempta endpoint verifies the Apple certificate chain, certificate revocation status, Bundle ID and environment before using the signed transaction ID and event date. This handles refunds for an earlier period even when RevenueCat does not send a cancellation webhook. It does not backfill notifications from before this endpoint was configured.
 
 When testing sandbox, send Apple sandbox notifications and RevenueCat sandbox events to the staging API. Verify both routes receive their test events before enabling checkout in a payment test build. Production app and API configuration must remain separate.
+
+## Apple sandbox build
+
+Use the EAS `billing-sandbox` profile for internal TestFlight testing. It uses the Apple App Store bundle ID and can connect to the development Supabase project through a staging API. The Preview app keeps its own bundle ID. The payment test build is isolated from OTA updates and shows **Start as new user** for testing subscription restoration on the same phone.
+
+Checkout is enabled only in this test variant, with `EXPO_PUBLIC_MEMBERSHIP_PURCHASE_ENABLED=1`, a verified Apple catalog, and an authenticated preflight response from a configured sandbox API. Turn on `EXPO_PUBLIC_MEMBERSHIP_RESTORE_ENABLED=1` in the test build once restore verification is available. Check the staging RevenueCat webhook and Apple notification delivery before building with these settings. The production checkout remains inactive.

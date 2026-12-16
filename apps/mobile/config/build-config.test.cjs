@@ -212,3 +212,17 @@ test('build profiles keep channels and environments aligned; monorepo shared pac
     /--filter @companion\/shared build/,
   );
 });
+
+test('TestFlight billing build uses the Apple bundle ID and development data with updates disabled', () => {
+  const result = resolveMobileConfig(base, {
+    ...fixture,
+    APP_VARIANT: 'billing-sandbox',
+    EAS_BUILD_PROFILE: 'billing-sandbox',
+  });
+  assert.equal(result.ios.bundleIdentifier, fixture.IOS_BUNDLE_IDENTIFIER);
+  assert.equal(result.extra.appVariant, 'billing-sandbox');
+  assert.equal(result.updates.enabled, false);
+  const profile = require('../eas.json').build['billing-sandbox'];
+  assert.equal(profile.distribution, 'store');
+  assert.equal(profile.environment, 'preview');
+});

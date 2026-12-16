@@ -1,7 +1,11 @@
 import type { AuthStorage } from './storage-core';
 
+export function canResetTestGuest(variant: unknown) {
+  return variant === 'preview' || variant === 'billing-sandbox';
+}
+
 export function assertPreviewResetAllowed(variant: unknown) {
-  if (variant !== 'preview')
+  if (!canResetTestGuest(variant))
     throw new Error(
       'Starting as a new user is available only in the test app.',
     );

@@ -1,5 +1,10 @@
 export { economyPolicy } from './economy';
 import { z } from 'zod';
+export const membershipStatusSchema = z.object({
+  active: z.boolean(),
+  sandboxPurchasesReady: z.boolean().optional(),
+});
+
 export const healthResponseSchema = z.object({ status: z.literal('ok') });
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
 

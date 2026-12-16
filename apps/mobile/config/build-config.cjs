@@ -1,6 +1,6 @@
 const { URL } = require('node:url');
 const developmentSupabase = 'https://dxpiqttvtxjhmlvxstbb.supabase.co';
-const variants = ['development', 'preview', 'production'];
+const variants = ['development', 'preview', 'billing-sandbox', 'production'];
 function requireValue(env, name) {
   const value = env[name]?.trim();
   if (!value) throw new Error(`Missing mobile build configuration: ${name}`);
@@ -120,8 +120,9 @@ function resolveMobileConfig(config, env) {
       'EXPO_PUBLIC_TERMS_URL',
     );
   }
+  const billingSandbox = variant === 'billing-sandbox';
   const suffix =
-    variant === 'production'
+    variant === 'production' || billingSandbox
       ? ''
       : variant === 'preview'
         ? '.preview'
@@ -134,11 +135,13 @@ function resolveMobileConfig(config, env) {
         ? ''
         : variant === 'preview'
           ? ' Preview'
-          : ' Dev'),
+          : billingSandbox
+            ? ' Payment Test'
+            : ' Dev'),
     scheme:
       variant === 'production'
         ? config.scheme
-        : `aicompanion-${variant === 'preview' ? 'preview' : 'dev'}`,
+        : `aicompanion-${billingSandbox ? 'billing-sandbox' : variant === 'preview' ? 'preview' : 'dev'}`,
     ...(env.EXPO_ACCOUNT_OWNER ? { owner: env.EXPO_ACCOUNT_OWNER } : {}),
     plugins: [
       ...(config.plugins ?? []).filter(
@@ -151,14 +154,15 @@ function resolveMobileConfig(config, env) {
       ...config.ios,
       ...(bundle ? { bundleIdentifier: bundle + suffix } : {}),
     },
-    updates: project
-      ? {
-          url: `https://u.expo.dev/${project}`,
-          enabled: true,
-          checkAutomatically: 'ON_LOAD',
-          fallbackToCacheTimeout: 0,
-        }
-      : { enabled: false },
+    updates:
+      project && !billingSandbox
+        ? {
+            url: `https://u.expo.dev/${project}`,
+            enabled: true,
+            checkAutomatically: 'ON_LOAD',
+            fallbackToCacheTimeout: 0,
+          }
+        : { enabled: false },
     ...(project ? { runtimeVersion: { policy: 'fingerprint' } } : {}),
     extra: {
       ...config.extra,

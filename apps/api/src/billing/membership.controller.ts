@@ -12,6 +12,8 @@ import {
   type AuthenticatedRequest,
 } from '../auth/auth.guard';
 
+import { applePaymentEnvironment } from './payment-environment';
+
 const date = z.string().datetime({ offset: true }).nullable();
 const accessPeriod = z.object({
   expires_date: date,
@@ -91,14 +93,17 @@ export class MembershipController {
         },
       );
       if (!response.ok) throw new Error('RevenueCat lookup failed');
-      return verifiedMembership(
+      const sandbox = applePaymentEnvironment() === 'SANDBOX';
+      const status = verifiedMembership(
         await response.json(),
         Date.now(),
-        process.env.NODE_ENV === 'staging' &&
-          process.env.REVENUECAT_STORE_ENVIRONMENT === 'sandbox'
-          ? 'sandbox'
-          : 'production',
+        sandbox ? 'sandbox' : 'production',
       );
+      return {
+        ...status,
+        sandboxPurchasesReady:
+          sandbox && (process.env.REVENUECAT_WEBHOOK_SECRET?.length ?? 0) >= 32,
+      };
     } catch {
       throw new ServiceUnavailableException(
         'Membership verification unavailable.',

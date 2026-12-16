@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { canResetTestGuest } from '../../src/auth/preview-reset-core';
 import { startAsNewPreviewUser } from '../../src/auth/preview-reset';
 import { router } from 'expo-router';
 import {
@@ -186,7 +187,7 @@ export default function MeScreen() {
           onPress={edit}
         />
         <Text style={s.section}>OTHER</Text>
-        {Constants.expoConfig?.extra?.appVariant === 'preview' && (
+        {canResetTestGuest(Constants.expoConfig?.extra?.appVariant) && (
           <Row
             icon="info"
             title="Start as new user"
@@ -266,7 +267,7 @@ export default function MeScreen() {
           <Text style={s.cancelText}>Keep my account</Text>
         </Pressable>
       </SettingsSheet>
-      {Constants.expoConfig?.extra?.appVariant === 'preview' && (
+      {canResetTestGuest(Constants.expoConfig?.extra?.appVariant) && (
         <SettingsSheet
           title="Start as new user?"
           visible={resetVisible}

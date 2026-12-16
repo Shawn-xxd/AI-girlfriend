@@ -1,5 +1,6 @@
 import { economyPolicy } from '@companion/shared';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import Constants from 'expo-constants';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   Pressable,
@@ -20,8 +21,15 @@ import { DiscoverIcon } from '../discover/Icons';
 import { SettingsSheet } from '../settings/SettingsSheet';
 import { openProductLink, type ProductLink } from '../settings/links';
 import { useMobileViewer, useWallet } from '../api/queries';
+import { mobileApi } from '../api/client';
+import {
+  membershipSdkAvailable,
+  purchaseMembership,
+  restoreMembership,
+} from '../billing/client';
+import { useMembershipCatalog } from '../billing/use-membership-catalog';
 
-const plans = [
+const presentationPlans = [
   {
     id: 'yearly',
     name: 'Yearly',
@@ -42,7 +50,6 @@ const plans = [
   },
 ] as const;
 
-/** Approved presentation only; purchases and diamond grants require verified billing. */
 export function PremiumScreen() {
   const { section } = useLocalSearchParams<{ section?: string }>();
   const diamonds = section === 'diamonds';
@@ -58,12 +65,134 @@ export function PremiumScreen() {
   );
   const { userId } = useMobileViewer({ refreshOnMount: false });
   const wallet = useWallet(userId);
+  const catalog = useMembershipCatalog(userId);
+  const plans = presentationPlans.map((plan) => {
+    const product = catalog.data?.[plan.id].product;
+    return {
+      ...plan,
+      price: product?.priceString ?? plan.price,
+      equivalent: product
+        ? plan.id === 'yearly' && product.pricePerMonthString
+          ? `${product.pricePerMonthString} / month`
+          : null
+        : plan.equivalent,
+      badge: catalog.data
+        ? plan.id === 'yearly'
+          ? catalog.data.saving
+          : null
+        : plan.badge,
+    };
+  });
   const [selected, setSelected] = useState<'yearly' | 'monthly'>('yearly');
   const activePlan = plans.find((plan) => plan.id === selected)!;
   const [notice, setNotice] = useState<{
     title: string;
     message: string;
   } | null>(null);
+  const paymentLock = useRef(false);
+  const sandboxPurchaseEnabled =
+    Constants.expoConfig?.extra?.appVariant === 'billing-sandbox' &&
+    process.env.EXPO_PUBLIC_MEMBERSHIP_PURCHASE_ENABLED === '1' &&
+    membershipSdkAvailable;
+  const [purchasing, setPurchasing] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+  async function restore() {
+    if (paymentLock.current) return;
+    const title = 'Restore purchases';
+    if (
+      !userId ||
+      !membershipSdkAvailable ||
+      process.env.EXPO_PUBLIC_MEMBERSHIP_RESTORE_ENABLED !== '1'
+    ) {
+      setNotice({
+        title,
+        message: 'Restoring purchases is not available in this build yet.',
+      });
+      return;
+    }
+    paymentLock.current = true;
+    setRestoring(true);
+    try {
+      // Verify the backend is reachable before a restore can transfer ownership.
+      await mobileApi.membershipStatus(userId);
+      const customer = await restoreMembership(userId);
+      const status = await mobileApi.membershipStatus(userId);
+      setNotice({
+        title,
+        message: status.active
+          ? 'Your Apple membership is active on this account.'
+          : customer.entitlements.active.premium
+            ? 'Apple found a membership. Please try again shortly while we verify it.'
+            : 'No active Tempta membership was found for this Apple account.',
+      });
+    } catch {
+      setNotice({
+        title,
+        message: 'We could not confirm your membership. Please try again.',
+      });
+    } finally {
+      paymentLock.current = false;
+      setRestoring(false);
+    }
+  }
+  async function purchase() {
+    if (
+      !sandboxPurchaseEnabled ||
+      !catalog.data ||
+      !userId ||
+      paymentLock.current
+    )
+      return;
+    paymentLock.current = true;
+    setPurchasing(true);
+    const title = 'Tempta Premium';
+    let completed = false;
+    try {
+      const preflight = await mobileApi.membershipStatus(userId);
+      if (!preflight.sandboxPurchasesReady) {
+        setNotice({
+          title,
+          message: 'Apple sandbox purchases are unavailable right now.',
+        });
+        return;
+      }
+      if (preflight.active) {
+        setNotice({
+          title,
+          message: 'Your Apple membership is already active.',
+        });
+        return;
+      }
+      const result = await purchaseMembership(userId, selected);
+      if (result === 'cancelled') return;
+      if (result === 'pending') {
+        setNotice({
+          title,
+          message: 'Apple is still processing your purchase.',
+        });
+        return;
+      }
+      completed = true;
+      const status = await mobileApi.membershipStatus(userId);
+      void wallet.refetch();
+      setNotice({
+        title,
+        message: status.active
+          ? 'Your membership is active. Your diamonds may take a moment to appear.'
+          : 'Apple confirmed the purchase. We are still verifying your membership.',
+      });
+    } catch {
+      setNotice({
+        title,
+        message: completed
+          ? 'Apple confirmed the purchase. We are still verifying your membership.'
+          : 'We could not confirm a purchase. Check your Apple subscriptions before trying again.',
+      });
+    } finally {
+      paymentLock.current = false;
+      setPurchasing(false);
+    }
+  }
   async function link(kind: ProductLink) {
     try {
       await openProductLink(kind);
@@ -247,11 +376,32 @@ export function PremiumScreen() {
           <>
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ disabled: true }}
-              disabled
+              disabled={
+                !sandboxPurchaseEnabled ||
+                !catalog.data ||
+                purchasing ||
+                restoring
+              }
+              accessibilityState={{
+                disabled:
+                  !sandboxPurchaseEnabled ||
+                  !catalog.data ||
+                  purchasing ||
+                  restoring,
+                busy: purchasing,
+              }}
+              onPress={() => void purchase()}
               style={s.continue}
             >
-              <Text style={s.continueText}>COMING SOON</Text>
+              <Text style={s.continueText}>
+                {!sandboxPurchaseEnabled
+                  ? 'COMING SOON'
+                  : purchasing
+                    ? 'PROCESSING…'
+                    : catalog.data
+                      ? 'CONTINUE'
+                      : 'UNAVAILABLE'}
+              </Text>
             </Pressable>
             <Text style={s.renewal}>Auto-renews. Cancel anytime.</Text>
           </>
@@ -273,16 +423,17 @@ export function PremiumScreen() {
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            onPress={() =>
-              setNotice({
-                title: 'Restore purchases',
-                message:
-                  'Restoring purchases is not available in this build yet. Please try again later.',
-              })
-            }
+            disabled={restoring || purchasing}
+            accessibilityState={{
+              busy: restoring,
+              disabled: restoring || purchasing,
+            }}
+            onPress={() => void restore()}
             style={s.footerButton}
           >
-            <Text style={s.footerText}>Restore</Text>
+            <Text style={s.footerText}>
+              {restoring ? 'Restoring…' : 'Restore'}
+            </Text>
           </Pressable>
         </View>
       </View>

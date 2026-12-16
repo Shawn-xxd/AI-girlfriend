@@ -101,7 +101,7 @@ describe('explicit Preview guest reset', () => {
       },
       restart: operation('reload'),
     };
-    await runPreviewUserReset('preview', steps);
+    await runPreviewUserReset('billing-sandbox', steps);
     expect(events).toEqual([
       'prepare',
       'signout',

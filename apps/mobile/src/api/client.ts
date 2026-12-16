@@ -11,6 +11,7 @@ import {
   timelinePageSchema,
   gallerySchema,
   walletSchema,
+  membershipStatusSchema,
   unlockDiamondPhotoSchema,
   photoUnlockResponseSchema,
   photoAccessSchema,
@@ -29,6 +30,8 @@ const request = createMobileApi(
   typeof __DEV__ !== 'undefined' && __DEV__,
 );
 export const mobileApi = {
+  membershipStatus: (userId: string) =>
+    request('/v1/billing/membership', membershipStatusSchema, { userId }),
   changeHistory: (userId: string, id: string, input: HistoryActionInput) =>
     request(`/v1/conversations/${id}/history`, historyActionResult, {
       userId,
